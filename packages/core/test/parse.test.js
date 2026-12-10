@@ -31,3 +31,15 @@ author: Dev
   });
 });
 
+test("parseNote extracts body", () => {
+  const result = parseNote(`---
+title: ATP Rhizome
+---
+
+# Introduction
+
+Hello World`);
+
+  assert.equal(result.body, "# Introduction\n\nHello World");
+});
+
