@@ -1,18 +1,18 @@
 # ATP Rhizome — Software Architecture
 
-## 1. Overview
+## Overview
 
 ATP Rhizome is a decentralized rhizomatic
 reading network built around GitHub.
 
-## 2. Core Components
+## Core Components
 
 - Parser
 - Copyright Guard
 - Graph Builder
 - Viewer
 
-## 6. Parser Output Contract
+## Parser Output Contract
 
 The Parser returns a structured object containing:
 
