@@ -11,7 +11,7 @@ export function parseNote(markdown) {
     throw new TypeError("Input must be a string");
   }
 
-  const lines = markdown.split("\n");
+  const body = bodyLines.join("\n").replace(/^\n/, "");
   const hasFrontmatter = lines[0] === "---";
 
   let metadataLines = [];
