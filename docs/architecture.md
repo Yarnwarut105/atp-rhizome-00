@@ -24,3 +24,30 @@ The Parser preserves link occurrences in source order.
 Duplicate links are not removed during parsing.
 
 The Parser does not create graph nodes or edges.
+
+
+## Parser Milestone 1
+
+**Status:** Completed
+
+**Milestone:** Raw, Metadata & Body Extraction
+
+The initial Parser implementation supports:
+
+- Raw Markdown preservation
+- Frontmatter metadata extraction
+- Markdown body extraction
+- Non-string input validation
+
+**Test Results:**
+- Total tests: 4
+- Passed: 4
+- Failed: 0
+
+**Limitations:**
+- Frontmatter parsing supports basic key-value pairs only.
+- Wikilink extraction is not implemented yet.
+- Graph construction is not part of the Parser.
+
+**Next Step:**
+Implement Wikilink extraction while preserving link occurrences and source order.
