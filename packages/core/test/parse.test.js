@@ -1,3 +1,4 @@
+
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -21,3 +22,18 @@ test("parseNote rejects non-string input", () => {
     TypeError
   );
 });
+
+test("parseNote extracts metadata", () => {
+  const result = parseNote(`---
+title: ATP Rhizome
+author: Dev
+---
+
+# Introduction`);
+
+  assert.deepEqual(result.metadata, {
+    title: "ATP Rhizome",
+    author: "Dev"
+  });
+});
+
