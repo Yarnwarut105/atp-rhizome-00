@@ -1,4 +1,3 @@
-
 /**
  * ATP Rhizome
  * Core Markdown Parser
