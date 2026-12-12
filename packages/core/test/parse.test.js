@@ -43,3 +43,18 @@ Hello World`);
   assert.equal(result.body, "# Introduction\n\nHello World");
 });
 
+test("parseNote extracts wikilinks", () => {
+  const result = parseNote(`
+# Introduction
+
+[[Rhizome]]
+[[Deleuze]]
+[[Rhizome]]
+`);
+
+  assert.deepEqual(result.links, [
+    "Rhizome",
+    "Deleuze",
+    "Rhizome"
+  ]);
+});
