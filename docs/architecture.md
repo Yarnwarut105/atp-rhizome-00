@@ -160,6 +160,43 @@ The system distinguishes two matching approaches:
 These approaches serve different purposes
 and must not be treated as interchangeable.
 
+
+### Fingerprint Generator Implementation
+
+Status: Implemented
+
+The Fingerprint Generator creates SHA-256
+hashes from text input.
+
+Implementation:
+- File: packages/core/fingerprint.js
+- Algorithm: SHA-256
+- Output: Hexadecimal hash string
+
+### Fingerprint Record
+
+Status: Planned
+
+Responsibility:
+
+The Fingerprint Record module creates a structured
+record containing fingerprint data and source metadata.
+
+Input:
+- Fingerprint value
+- Source metadata
+
+Output:
+- id
+- source
+- algorithm
+- fingerprint
+- version
+
+The module does not perform fingerprint generation
+or similarity detection.
+
+
 The schema separates source metadata
 from the generated fingerprint value.
 
