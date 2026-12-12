@@ -182,9 +182,14 @@ Responsibility:
 The Fingerprint Record module creates a structured
 record containing fingerprint data and source metadata.
 
+Implementation:
+- File: packages/core/fingerprint-record.js
+- Function: createFingerprintRecord()
+
 Input:
-- Fingerprint value
-- Source metadata
+- id
+- source metadata
+- fingerprint value
 
 Output:
 - id
@@ -193,13 +198,22 @@ Output:
 - fingerprint
 - version
 
-The module does not perform fingerprint generation
-or similarity detection.
+Default values:
+- algorithm: sha256
+- version: 1
+- Missing source metadata fields: null
 
+Validation:
+- id must be a non-empty string
+- source must be an object
+- fingerprint must be a non-empty string
 
-The schema separates source metadata
-from the generated fingerprint value.
+Testing:
+- File: packages/core/test/fingerprint-record.test.js
+- 3 tests
+- All tests passed
 
-The initial design supports exact matching.
-Similarity matching will be evaluated separately.
+The module does not generate fingerprints
+or perform similarity detection.
+
 
