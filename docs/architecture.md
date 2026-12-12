@@ -29,7 +29,7 @@ The Parser does not create graph nodes or edges.
 ## Parser Milestone 1
 
 **Status:** Completed
-date: 11/12/2026
+**date: 11/12/2026
 **Milestone:** Raw, Metadata & Body Extraction
 
 The initial Parser implementation supports:
@@ -55,7 +55,7 @@ Implement Wikilink extraction while preserving link occurrences and source order
 ## Parser Milestone 2
 
 **Status:** Completed
-date: 12/12/2026
+**date: 12/12/2026
 **Milestone:** Wikilink Extraction
 
 The Parser now supports:
@@ -87,3 +87,47 @@ The Parser now supports:
 - Failed: 0
 
 **Status:** Completed
+
+
+## Copyright Guard Contract
+
+### Responsibility
+
+The Copyright Guard evaluates parsed document content
+against available copyright fingerprints.
+
+Its purpose is to detect potential similarities
+with protected source materials.
+
+It does not determine legal copyright infringement.
+
+### Input
+
+The Copyright Guard receives the Parser output:
+
+- raw: Original Markdown document
+- metadata: Parsed document metadata
+- body: Markdown body content
+- links: Extracted wikilink targets
+
+### Output
+
+The Copyright Guard returns:
+
+- decision: Processing decision
+- matches: Detected fingerprint matches
+- reason: Explanation of the decision
+
+### Supported Decisions
+
+- allow: Allow the document to continue processing.
+- block: Stop the document from continuing.
+- redact: Mask selected content before continuing.
+- metadata-only: Continue using metadata without the document body.
+
+### Limitations
+
+- Similarity does not automatically establish copyright infringement.
+- Detection accuracy depends on fingerprint coverage and matching methods.
+- The initial implementation does not perform legal determinations.
+- The system must distinguish detected similarities from policy decisions.
