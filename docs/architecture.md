@@ -29,7 +29,7 @@ The Parser does not create graph nodes or edges.
 ## Parser Milestone 1
 
 **Status:** Completed
-
+date: 11/12/2026
 **Milestone:** Raw, Metadata & Body Extraction
 
 The initial Parser implementation supports:
@@ -51,3 +51,25 @@ The initial Parser implementation supports:
 
 **Next Step:**
 Implement Wikilink extraction while preserving link occurrences and source order.
+
+## Parser Milestone 2
+
+**Status:** Completed
+date: 12/12/2026
+**Milestone:** Wikilink Extraction
+
+The Parser now supports:
+
+- Wikilink extraction using `[[target]]` syntax
+- Multiple wikilinks per document
+- Source-order preservation
+- Duplicate link preservation
+- Empty link filtering
+
+**Test Results:**
+
+- Total tests: 5
+- Passed: 5
+- Failed: 0
+
+**Next Step:** Review edge cases and establish the Wikilink parsing contract.
