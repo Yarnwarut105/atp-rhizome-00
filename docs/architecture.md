@@ -146,6 +146,20 @@ Each fingerprint record contains:
 - fingerprint: Generated fingerprint value
 - version: Schema version
 
+### Fingerprint Algorithms
+
+The system distinguishes two matching approaches:
+
+- Exact Matching:
+  Uses cryptographic hash functions such as SHA-256.
+
+- Similarity Matching:
+  Evaluates approximate similarity using techniques
+  such as MinHash or SimHash.
+
+These approaches serve different purposes
+and must not be treated as interchangeable.
+
 The schema separates source metadata
 from the generated fingerprint value.
 
