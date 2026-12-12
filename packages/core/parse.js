@@ -59,6 +59,8 @@ export function parseNote(markdown) {
     raw: markdown,
     metadata,
     body,
-    links: []
+    links: [...body.matchAll(/\[\[(.*?)\]\]/g)]
+  .map(match => match[1].trim())
+  .filter(Boolean)
   };
 }
