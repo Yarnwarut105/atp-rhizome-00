@@ -131,3 +131,24 @@ The Copyright Guard returns:
 - Detection accuracy depends on fingerprint coverage and matching methods.
 - The initial implementation does not perform legal determinations.
 - The system must distinguish detected similarities from policy decisions.
+
+  
+### Fingerprint Data Structure
+
+The Fingerprint Schema defines the data structure
+used to represent source materials.
+
+Each fingerprint record contains:
+
+- id: Unique fingerprint identifier
+- source: Source document metadata
+- algorithm: Fingerprint generation algorithm
+- fingerprint: Generated fingerprint value
+- version: Schema version
+
+The schema separates source metadata
+from the generated fingerprint value.
+
+The initial design supports exact matching.
+Similarity matching will be evaluated separately.
+
