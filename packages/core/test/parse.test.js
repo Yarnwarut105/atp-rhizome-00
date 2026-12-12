@@ -58,3 +58,20 @@ test("parseNote extracts wikilinks", () => {
     "Rhizome"
   ]);
 });
+test("parseNote handles empty wikilinks", () => {
+  const result = parseNote("[[]]");
+
+  assert.deepEqual(result.links, []);
+});
+
+test("parseNote trims wikilink whitespace", () => {
+  const result = parseNote("[[ Alpha ]]");
+
+  assert.deepEqual(result.links, ["Alpha"]);
+});
+
+test("parseNote ignores unclosed wikilinks", () => {
+  const result = parseNote("[[Alpha");
+
+  assert.deepEqual(result.links, []);
+});
