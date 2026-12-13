@@ -249,7 +249,6 @@ Testing:
 The module does not generate fingerprints
 or perform similarity detection.
 
-
 ### Fingerprint Pipeline
 
 Status: Implemented
@@ -327,4 +326,22 @@ The latest Core Test Suite result:
 
 - Total tests: 20
 - Passed: 20
+- Failed: 0
+
+#### Pipeline and Record Validation
+
+The Fingerprint Pipeline delegates record validation to the Fingerprint Record module rather than duplicating validation logic.
+
+When the pipeline receives an invalid record identifier, the Record Constructor rejects the input by throwing a `TypeError`.
+
+This design keeps validation responsibilities centralized within the module responsible for constructing fingerprint records.
+
+#### Additional Integration Testing
+
+An integration test was added to verify that invalid identifiers are rejected through the pipeline.
+
+The latest Core Test Suite result:
+
+- Total tests: 21
+- Passed: 21
 - Failed: 0
