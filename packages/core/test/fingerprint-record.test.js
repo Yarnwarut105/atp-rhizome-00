@@ -70,3 +70,28 @@ test("rejects array source", () => {
   );
 });
 
+test("rejects invalid metadata field types", () => {
+  const invalidCases = [
+    { title: 123 },
+    { author: [] },
+    { url: {} }
+  ];
+
+  for (const invalidMetadata of invalidCases) {
+    assert.throws(
+      () =>
+        createFingerprintRecord({
+          id: "note-1",
+          source: {
+            title: "Test Note",
+            author: "Developer",
+            url: "https://example.com",
+            ...invalidMetadata
+          },
+          fingerprint: "abc123"
+        }),
+      TypeError
+    );
+  }
+});
+
