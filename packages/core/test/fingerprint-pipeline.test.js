@@ -51,3 +51,14 @@ test("rejects invalid id through fingerprint record validation", () => {
     TypeError
   );
 });
+
+test("rejects missing markdown", () => {
+  assert.throws(
+    () =>
+      createNoteFingerprintRecord({
+        id: "note-1"
+      }),
+    TypeError
+  );
+});
+
