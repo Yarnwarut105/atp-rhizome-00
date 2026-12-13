@@ -40,3 +40,15 @@ test("rejects non-string markdown", () => {
     TypeError
   );
 });
+
+
+test("rejects invalid id through fingerprint record validation", () => {
+  assert.throws(
+    () =>
+      createNoteFingerprintRecord({
+        id: "",
+        markdown: "This is a test note."
+      }),
+    TypeError
+  );
+});
