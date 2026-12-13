@@ -73,3 +73,13 @@ test("rejects non-string markdown", () => {
   );
 });
 
+test("rejects missing id", () => {
+  assert.throws(
+    () =>
+      createNoteFingerprintRecord({
+        markdown: "This is a test note."
+      }),
+    TypeError
+  );
+});
+
