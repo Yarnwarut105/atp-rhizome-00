@@ -41,7 +41,6 @@ test("rejects non-string markdown", () => {
   );
 });
 
-
 test("rejects invalid id through fingerprint record validation", () => {
   assert.throws(
     () =>
