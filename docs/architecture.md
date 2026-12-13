@@ -157,6 +157,39 @@ The system distinguishes two matching approaches:
   Evaluates approximate similarity using techniques
   such as MinHash or SimHash.
 
+ 
+### Fingerprint Pipeline
+
+Status: Implemented
+
+Responsibility:
+
+The Fingerprint Pipeline coordinates the Parser,
+Fingerprint Generator, and Fingerprint Record modules.
+
+Processing Flow:
+
+1. Receive Markdown input.
+2. Parse Markdown into metadata and body.
+3. Generate SHA-256 fingerprint from the parsed body.
+4. Create a structured Fingerprint Record.
+5. Return the generated record.
+
+Implementation:
+- File: packages/core/fingerprint-pipeline.js
+- Function: createNoteFingerprintRecord()
+
+Testing:
+- File: packages/core/test/fingerprint-pipeline.test.js
+- 2 tests
+- All tests passed
+
+Limitations:
+- Record ID must be provided by the caller.
+- Fingerprinting uses the parsed body only.
+- Similarity detection is not implemented.
+
+
 These approaches serve different purposes
 and must not be treated as interchangeable.
 
@@ -215,5 +248,37 @@ Testing:
 
 The module does not generate fingerprints
 or perform similarity detection.
+
+
+### Fingerprint Pipeline
+
+Status: Implemented
+
+Responsibility:
+
+The Fingerprint Pipeline coordinates the Parser,
+Fingerprint Generator, and Fingerprint Record modules.
+
+Processing Flow:
+
+1. Receive Markdown input.
+2. Parse Markdown into metadata and body.
+3. Generate SHA-256 fingerprint from the parsed body.
+4. Create a structured Fingerprint Record.
+5. Return the generated record.
+
+Implementation:
+- File: packages/core/fingerprint-pipeline.js
+- Function: createNoteFingerprintRecord()
+
+Testing:
+- File: packages/core/test/fingerprint-pipeline.test.js
+- 2 tests
+- All tests passed
+
+Limitations:
+- Record ID must be provided by the caller.
+- Fingerprinting uses the parsed body only.
+- Similarity detection is not implemented.
 
 
