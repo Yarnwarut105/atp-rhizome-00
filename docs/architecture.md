@@ -345,3 +345,21 @@ The latest Core Test Suite result:
 - Total tests: 21
 - Passed: 21
 - Failed: 0
+  
+#### Missing Markdown Input Validation
+
+The Fingerprint Pipeline delegates Markdown input validation to the Parser module.
+
+When the caller omits the `markdown` property, its value becomes `undefined`. The Pipeline passes this value to `parseNote()`, which rejects non-string input by throwing a `TypeError`.
+
+This behavior confirms that the Pipeline relies on the Parser's existing input validation rather than duplicating the same validation logic.
+
+#### Integration Testing
+
+An integration test was added to verify that the Pipeline correctly propagates the error when the `markdown` property is missing.
+
+The latest Core Test Suite result:
+
+- Total tests: 22
+- Passed: 22
+- Failed: 0
