@@ -47,3 +47,26 @@ test("rejects missing fingerprint", () => {
     TypeError
   );
 });
+
+test("rejects null source", () => {
+  assert.throws(
+    () => createFingerprintRecord({
+      id: "fp-001",
+      source: null,
+      fingerprint: "a1b2c3"
+    }),
+    TypeError
+  );
+});
+
+test("rejects array source", () => {
+  assert.throws(
+    () => createFingerprintRecord({
+      id: "fp-001",
+      source: [],
+      fingerprint: "a1b2c3"
+    }),
+    TypeError
+  );
+});
+
