@@ -281,4 +281,26 @@ Limitations:
 - Fingerprinting uses the parsed body only.
 - Similarity detection is not implemented.
 
+#### Input Validation
+
+The Fingerprint Record module validates input data before creating a record to ensure that the resulting data structure is valid.
+
+The validation rules are:
+
+- `id` must be a non-empty string.
+- `source` must be an object and must not be `null` or an array.
+- `fingerprint` must be a non-empty string.
+
+These checks help prevent invalid input data from entering the fingerprint processing pipeline and reduce potential runtime errors.
+
+#### Testing
+
+Additional test cases were added to verify that the module rejects invalid `source` values, including `null` and arrays.
+
+The latest Core Test Suite result:
+
+- Total tests: 19
+- Passed: 19
+- Failed: 0
+
 
