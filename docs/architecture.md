@@ -303,4 +303,28 @@ The latest Core Test Suite result:
 - Passed: 19
 - Failed: 0
 
+#### Metadata Field Validation
 
+The Fingerprint Record module also validates individual metadata fields within the `source` object.
+
+The following fields are supported:
+
+- `title`
+- `author`
+- `url`
+
+Each field must contain a string or `null`. Undefined values are also accepted and converted to `null` when constructing the record.
+
+If a field contains an unsupported data type, the module throws a `TypeError`.
+
+This validation ensures consistent metadata types across fingerprint records.
+
+#### Additional Testing
+
+A test case was added to verify that invalid metadata field types are rejected.
+
+The latest Core Test Suite result:
+
+- Total tests: 20
+- Passed: 20
+- Failed: 0
