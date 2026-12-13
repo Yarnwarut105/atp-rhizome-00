@@ -363,3 +363,17 @@ The latest Core Test Suite result:
 - Total tests: 22
 - Passed: 22
 - Failed: 0
+- 
+#### Invalid Markdown Input Type
+
+An additional integration test was added to verify that the Fingerprint Pipeline rejects Markdown input with an unsupported data type.
+
+For example, when the caller provides a numeric value instead of a string, the Pipeline passes the value to the Parser, which rejects it by throwing a `TypeError`.
+
+This test confirms that the Parser maintains its input type contract when invoked through the Fingerprint Pipeline.
+
+The latest Core Test Suite result:
+
+- Total tests: 23
+- Passed: 23
+- Failed: 0
