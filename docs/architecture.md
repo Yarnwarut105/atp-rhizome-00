@@ -415,3 +415,41 @@ Latest Core Test Suite result:
 The initial implementation confirms that the Graph Builder integrates with the existing Markdown Parser and produces the expected graph structure.
 
 Duplicate title handling, identifier validation, and more advanced graph management remain outside the scope of this initial implementation.
+
+### GitHub Data Ingestion — Initial Implementation
+
+The GitHub Data Ingestion module transforms repository file data into a standardized format for the ATP Rhizome Core.
+
+In the initial implementation, the module receives repository information and a collection of files that have already been retrieved. Direct GitHub API integration is not included yet.
+
+The ingestion process consists of:
+
+1. Validating the repository identifier and file collection.
+2. Filtering files with `.md` and `.markdown` extensions.
+3. Generating note identifiers from the repository name and file path.
+4. Returning standardized `{ id, markdown }` objects.
+
+Example identifier:
+
+`owner/repository:notes/philosophy.md`
+
+The original Markdown content is preserved without modification so that the Markdown Parser can process it in the next stage.
+
+#### GitHub Data Ingestion Tests
+
+The initial test cases cover:
+
+- Ingesting Markdown files from a repository.
+- Ignoring non-Markdown files.
+- Supporting the `.markdown` extension.
+- Handling an empty file collection.
+
+Latest Core Test Suite result:
+
+- Total tests: 32
+- Passed: 32
+- Failed: 0
+
+The implementation confirms that repository file data can be transformed into the format expected by the Core.
+
+Actual GitHub API retrieval remains outside the scope of this initial implementation and will be handled by a separate Retrieval component.
