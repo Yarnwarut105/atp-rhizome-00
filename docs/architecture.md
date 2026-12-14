@@ -631,3 +631,42 @@ The first implementation focuses on validating the rendering pipeline using samp
 The initial scope includes node rendering, edge rendering, camera interaction, and basic node selection.
 
 The interface layout and visual styling will be refined later based on the UX/UI design prepared in Figma.
+
+## 3D Viewer Implementation
+
+### Viewer Structure
+
+The initial 3D Viewer implementation is organized under `apps/viewer/` and consists of three files:
+
+- `index.html`: Defines the viewer document structure and interface elements.
+- `style.css`: Defines the initial layout and visual styling.
+- `viewer.js`: Implements graph rendering and user interaction.
+
+This structure separates document markup, presentation, and application logic.
+
+### Technology Stack
+
+The viewer uses Three.js to render 3D objects through WebGL and JavaScript ES Modules to import the required libraries and the existing Core Graph View Model.
+
+Additional components include:
+
+- OrbitControls for camera rotation and zoom.
+- Raycaster for detecting selected 3D objects.
+
+### Rendering Pipeline
+
+The initial implementation uses sample graph data as input.
+
+The graph is passed to `createGraphViewModel()` to obtain presentation-ready node coordinates and edge information.
+
+Nodes are rendered as 3D sphere objects, while resolved edges are rendered as connecting lines between valid source and target nodes.
+
+Raycasting is used to detect node selection and display the selected note label.
+
+### Initial Scope and Limitations
+
+The current implementation uses sample data and has not yet been connected to live GitHub repository data.
+
+Browser-based verification is still required, including graph rendering, camera controls, node selection, and viewport resizing.
+
+Future work will integrate repository data and refine the interface according to the UX/UI design prepared in Figma.
