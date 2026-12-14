@@ -553,3 +553,19 @@ Six additional tests cover threshold matching, result ordering, empty results, e
 The complete Core test suite currently reports **58 passing tests and 0 failures**.
 
 **Current limitation:** The threshold is configurable but has not been calibrated against a representative dataset. Similarity results are intended to support further review rather than make automatic legal determinations.
+
+### Copyright Guard Integration — Exact and Similarity Matching
+
+The Copyright Guard now supports two levels of content matching: Exact Match and Similarity Match.
+
+**Exact Match** uses SHA-256 fingerprints to detect identical note bodies. When a match is found, the guard applies the configured decision: `block`, `redact`, or `metadata-only`.
+
+**Similarity Match** uses Character N-grams and Jaccard Similarity to identify potentially similar content. Sources meeting the configured threshold are returned with the `review` decision for further examination.
+
+Exact Match takes priority over Similarity Match. The guard checks fingerprints first and returns immediately when an exact match is found.
+
+Additional tests cover similarity detection, exact-match priority, threshold filtering, empty source collections, and invalid inputs.
+
+The complete Core test suite currently reports **64 passing tests and 0 failures**.
+
+**Current limitations:** Similarity thresholds have not yet been calibrated against a representative dataset. A `review` result is an indicator for further inspection, not a legal determination.
