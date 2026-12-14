@@ -489,3 +489,23 @@ The initial tests cover:
 - The current test results use mocked API responses and do not verify live GitHub API connectivity.
 
 GitHub Data Retrieval is responsible only for retrieving file data. GitHub Data Ingestion transforms the retrieved files into the internal note format.
+
+### Copyright Guard — Exact-Match Detection
+
+The initial Copyright Guard implementation detects exact content matches using SHA-256 fingerprints.
+
+It accepts a parsed note and a collection of fingerprint records. The system generates a fingerprint from the note body and compares it against the stored records.
+
+The guard supports the following decisions when an exact match is found:
+
+- `block` — blocks the matching content.
+- `redact` — returns an empty body.
+- `metadata-only` — returns the note metadata without the body.
+
+When no exact match is found, the decision is `allow`.
+
+Input validation is included for parsed notes, fingerprint record collections, and supported decision values.
+
+The implementation is covered by seven dedicated tests. The complete Core test suite currently reports **42 passing tests and 0 failures**.
+
+**Current limitation:** This implementation detects only exact full-body matches. Partial copying and modified text are not detected at this stage.
