@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATP Rhizome — Graph Viewer</title>
+
+  <link rel="stylesheet" href="./style.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <main id="app">
+    <header id="viewer-header">
+      <h1>ATP Rhizome</h1>
+      <p>Graph Viewer</p>
+    </header>
+
+    <section id="graph-container">
+      <div id="graph"></div>
+      <aside id="node-details">
+        <h2>Node Details</h2>
+        <p id="node-title">Select a node to view details.</p>
+      </aside>
+    </section>
+
+    <p id="viewer-status">Preparing graph viewer...</p>
+  </main>
+
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
