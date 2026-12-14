@@ -569,3 +569,19 @@ Additional tests cover similarity detection, exact-match priority, threshold fil
 The complete Core test suite currently reports **64 passing tests and 0 failures**.
 
 **Current limitations:** Similarity thresholds have not yet been calibrated against a representative dataset. A `review` result is an indicator for further inspection, not a legal determination.
+
+### Graph View Model — 3D Position Mapping
+
+The Graph View Model transforms the graph structure produced by the Graph Builder into data suitable for three-dimensional visualization.
+
+The `graph-view-model.js` module accepts nodes and edges and produces a view model containing labels, three-dimensional positions, and relationship data.
+
+Initial node positions are generated using the Fibonacci Sphere distribution. Each node receives an `(x, y, z)` coordinate on a unit sphere.
+
+The model preserves both resolved and unresolved edges, allowing the visualization layer to distinguish successfully connected notes from unresolved references.
+
+Tests cover 3D position generation, unit-sphere placement, label assignment, edge preservation, empty graphs, and invalid graph inputs.
+
+The complete Core test suite currently reports **72 passing tests and 0 failures**.
+
+**Current limitations:** This module only prepares visualization data and initial positions. It does not render a 3D scene, implement node interactions, or perform force-directed graph layout.
