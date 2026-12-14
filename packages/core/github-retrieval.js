@@ -67,10 +67,16 @@ export async function retrieveGitHubNotes({
       throw new Error(`Invalid blob content for ${file.path}`);
     }
 
-    const content = Buffer.from(
-      blobData.content.replace(/\s/g, ""),
-      "base64"
-    ).toString("utf8");
+    const binaryString = atob(
+      blobData.content.replace(/\s/g, "")
+    );
+    
+    const bytes = Uint8Array.from(
+      binaryString,
+      character => character.charCodeAt(0)
+    );
+    
+    const content = new TextDecoder("utf-8").decode(bytes);
 
     results.push({
       path: file.path,
