@@ -525,3 +525,17 @@ The `repository-pipeline.js` module coordinates these operations. It accepts the
 Integration tests cover graph construction from multiple Markdown files, filtering non-Markdown files, and handling repositories with no Markdown files.
 
 The complete Core test suite currently reports **45 passing tests and 0 failures**. GitHub API responses are mocked during these tests; live API integration has not yet been verified.
+
+### Similarity Engine — Character N-gram and Jaccard Similarity
+
+The initial Similarity Engine evaluates text similarity using Character N-grams and Jaccard Similarity.
+
+The process normalizes text using Unicode NFC, lowercases characters, and normalizes whitespace. It then generates unique character shingles of a configurable size.
+
+Similarity is calculated using the Jaccard coefficient, based on the intersection and union of the two shingle sets.
+
+The test suite covers shingle generation, identical text, case and whitespace normalization, partial similarity, empty text, and invalid inputs.
+
+The complete Core test suite currently reports **52 passing tests and 0 failures**.
+
+**Current limitations:** The Similarity Engine remains an independent module. It has not yet been integrated into the Copyright Guard, and no threshold has been validated against a representative dataset. Similarity scores are indicators for further review, not legal determinations.
