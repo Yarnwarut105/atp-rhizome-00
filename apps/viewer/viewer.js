@@ -54,31 +54,20 @@ light.position.set(3, 4, 5);
 scene.add(light);
 
 // 6. Temporary sample graph
-const sampleGraph = {
-  nodes: [
-    { id: "note-1", metadata: { title: "Rhizome" } },
-    { id: "note-2", metadata: { title: "Multiplicity" } },
-    { id: "note-3", metadata: { title: "Connection" } }
-  ],
 
-  edges: [
-    {
-      source: "note-1",
-      target: "note-2",
-      targetTitle: "Multiplicity",
-      resolved: true
-    },
-    {
-      source: "note-1",
-      target: "note-3",
-      targetTitle: "Connection",
-      resolved: true
-    }
-  ]
-};
+// 6. Load graph data from JSON
+const response = await fetch(
+  new URL("./graph-data.json", import.meta.url)
+);
+
+if (!response.ok) {
+  throw new Error("Failed to load graph-data.json");
+}
+
+const graphData = await response.json();
 
 // 7. Convert graph into view model
-const graph = createGraphViewModel(sampleGraph);
+const graph = createGraphViewModel(graphData);
 
 const nodeObjects = new Map();
 
