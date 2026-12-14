@@ -1,10 +1,14 @@
 
 import { createFingerprint } from "./fingerprint.js";
+import { findSimilarContent } from "./similarity.js";
 
 export function evaluateCopyrightGuard({
   parsedNote,
   fingerprintRecords,
-  onExactMatch = "block"
+  onExactMatch = "block",
+  similaritySources = [],
+  similarityThreshold = 0.8,
+  shingleSize = 5
 }) {
   if (
     !parsedNote ||
@@ -28,40 +32,59 @@ export function evaluateCopyrightGuard({
     throw new TypeError("Invalid exact-match decision");
   }
 
+  if (!Array.isArray(similaritySources)) {
+    throw new TypeError("similaritySources must be an array");
+  }
+
   const candidateFingerprint = createFingerprint(
     parsedNote.body
   );
 
-  const matches = fingerprintRecords.filter(record =>
+  const exactMatches = fingerprintRecords.filter(record =>
     record &&
     record.algorithm === "sha256" &&
     record.fingerprint === candidateFingerprint
   );
 
-  if (matches.length === 0) {
+  if (exactMatches.length > 0) {
+    const result = {
+      decision: onExactMatch,
+      matches: exactMatches.map(record => ({
+        id: record.id,
+        algorithm: record.algorithm
+      })),
+      reason: "Exact fingerprint match found"
+    };
+
+    if (onExactMatch === "redact") {
+      result.redactedBody = "";
+    }
+
+    if (onExactMatch === "metadata-only") {
+      result.metadata = parsedNote.metadata ?? {};
+    }
+
+    return result;
+  }
+
+  const similarMatches = findSimilarContent({
+    text: parsedNote.body,
+    sources: similaritySources,
+    threshold: similarityThreshold,
+    shingleSize
+  });
+
+  if (similarMatches.length > 0) {
     return {
-      decision: "allow",
-      matches: [],
-      reason: "No exact fingerprint match found"
+      decision: "review",
+      matches: similarMatches,
+      reason: "Similar content found; further review required"
     };
   }
 
-  const result = {
-    decision: onExactMatch,
-    matches: matches.map(record => ({
-      id: record.id,
-      algorithm: record.algorithm
-    })),
-    reason: "Exact fingerprint match found"
+  return {
+    decision: "allow",
+    matches: [],
+    reason: "No exact or similar content found"
   };
-
-  if (onExactMatch === "metadata-only") {
-    result.metadata = parsedNote.metadata ?? {};
-  }
-
-  if (onExactMatch === "redact") {
-    result.redactedBody = "";
-  }
-
-  return result;
 }
