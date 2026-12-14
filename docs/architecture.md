@@ -539,3 +539,17 @@ The test suite covers shingle generation, identical text, case and whitespace no
 The complete Core test suite currently reports **52 passing tests and 0 failures**.
 
 **Current limitations:** The Similarity Engine remains an independent module. It has not yet been integrated into the Copyright Guard, and no threshold has been validated against a representative dataset. Similarity scores are indicators for further review, not legal determinations.
+
+### Similarity Search — Multi-Source Comparison
+
+The Similarity Engine now supports multi-source similarity search through `findSimilarContent()`.
+
+The function accepts a target text, a collection of source records, and a configurable similarity threshold. It calculates Jaccard Similarity for each source, returns records meeting the threshold, and sorts the results in descending similarity order.
+
+Input validation covers threshold values and source record structures.
+
+Six additional tests cover threshold matching, result ordering, empty results, empty source collections, and invalid inputs.
+
+The complete Core test suite currently reports **58 passing tests and 0 failures**.
+
+**Current limitation:** The threshold is configurable but has not been calibrated against a representative dataset. Similarity results are intended to support further review rather than make automatic legal determinations.
