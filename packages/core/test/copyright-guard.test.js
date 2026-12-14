@@ -43,11 +43,22 @@ test("blocks content with an exact fingerprint match", () => {
 test("supports metadata-only decision", () => {
   const result = evaluateCopyrightGuard({
     parsedNote: {
+      metadata: {
+        title: "My Note",
+        author: "Reader"
+      },
       body: protectedText
     },
     fingerprintRecords,
     onExactMatch: "metadata-only"
   });
+
+  assert.equal(result.decision, "metadata-only");
+  assert.deepEqual(result.metadata, {
+    title: "My Note",
+    author: "Reader"
+  });
+});
 
   assert.equal(result.decision, "metadata-only");
 });
