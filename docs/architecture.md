@@ -678,3 +678,19 @@ A root-level `index.html` has been added to serve as the main entry point for th
 The landing page introduces the project and provides navigation to the 3D Graph Viewer located at `apps/viewer/`.
 
 Separating the landing page from the viewer establishes a clear entry point for visitors and distinguishes project introduction from interactive graph exploration.
+
+## External Graph Data
+
+The 3D Viewer has been updated to separate graph data from its rendering logic. Graph data is now stored in `apps/viewer/graph-data.json`.
+
+The `apps/viewer/viewer.js` module uses `fetch()` to retrieve the JSON file, checks the response status, parses the response with `response.json()`, and passes the resulting data to `createGraphViewModel()`.
+
+This separation allows graph nodes and edges to be modified independently of the Viewer implementation.
+
+**Verification Results**
+
+- Successfully loaded three nodes from the JSON data file.
+- Successfully rendered the connections between nodes.
+- Successfully rotated the graph using mouse interaction through OrbitControls.
+
+These behaviors were manually verified through the deployed GitHub Pages application.
