@@ -453,3 +453,39 @@ Latest Core Test Suite result:
 The implementation confirms that repository file data can be transformed into the format expected by the Core.
 
 Actual GitHub API retrieval remains outside the scope of this initial implementation and will be handled by a separate Retrieval component.
+
+## GitHub Data Retrieval — Initial Implementation
+
+GitHub Data Retrieval retrieves Markdown files from public GitHub repositories through the GitHub REST API.
+
+### Responsibilities
+
+- Accept repository owner, repository name, and branch.
+- Retrieve the repository file tree using the Git Trees API.
+- Filter files with `.md` and `.markdown` extensions.
+- Retrieve each Markdown file through the Git Blobs API.
+- Decode Base64 blob content into UTF-8 text.
+- Return file records containing `path` and `content`.
+
+### Testability
+
+The module accepts an injectable `fetchImpl` dependency. This allows tests to simulate GitHub API responses without making real network requests.
+
+### Test Coverage
+
+The initial tests cover:
+
+- Retrieving Markdown files.
+- Ignoring non-Markdown files.
+- Handling repositories without Markdown files.
+
+**Current test status:** 35 tests passed, 0 failed.
+
+### Limitations
+
+- The current implementation targets public repositories.
+- Large or truncated Git Trees responses are not fully handled.
+- Pagination is not implemented.
+- The current test results use mocked API responses and do not verify live GitHub API connectivity.
+
+GitHub Data Retrieval is responsible only for retrieving file data. GitHub Data Ingestion transforms the retrieved files into the internal note format.
