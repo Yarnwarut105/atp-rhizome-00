@@ -377,3 +377,41 @@ The latest Core Test Suite result:
 - Total tests: 23
 - Passed: 23
 - Failed: 0
+
+### Graph Builder — Initial Implementation
+
+The Graph Builder transforms a collection of Markdown notes into a graph structure containing nodes and edges.
+
+Its implementation consists of three main stages:
+
+1. **Node Construction:** Each Markdown note is parsed using the existing Parser. The resulting node contains its `id`, `metadata`, and `body`.
+2. **Title Indexing:** A `Map` is created to associate each note's `metadata.title` with its corresponding ID.
+3. **Edge Construction:** The Graph Builder reads Wikilinks from the Parser output and creates relationships between source and target nodes.
+
+Wikilinks are resolved using exact, case-sensitive matching against `metadata.title`.
+
+When a target note cannot be found, the Graph Builder preserves the reference as an unresolved edge:
+
+- `target`: `null`
+- `resolved`: `false`
+
+This approach preserves references to notes that are not currently present in the input collection.
+
+#### Graph Builder Tests
+
+Four initial test cases were added:
+
+- Creates nodes from Markdown notes.
+- Resolves Wikilinks using note titles.
+- Preserves unresolved Wikilinks.
+- Handles an empty collection.
+
+Latest Core Test Suite result:
+
+- Total tests: 28
+- Passed: 28
+- Failed: 0
+
+The initial implementation confirms that the Graph Builder integrates with the existing Markdown Parser and produces the expected graph structure.
+
+Duplicate title handling, identifier validation, and more advanced graph management remain outside the scope of this initial implementation.
