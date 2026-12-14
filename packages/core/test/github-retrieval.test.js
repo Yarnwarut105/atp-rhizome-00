@@ -88,3 +88,49 @@ test("handles repositories without Markdown files", async () => {
 
   assert.deepEqual(result, []);
 });
+
+test("decodes UTF-8 Markdown content correctly", async () => {
+  const expectedContent = "# ปรัชญาและความคิด";
+
+  const encodedContent = Buffer.from(
+    expectedContent,
+    "utf8"
+  ).toString("base64");
+
+  const fetchImpl = async url => {
+    if (url.includes("/git/trees/")) {
+      return {
+        ok: true,
+        json: async () => ({
+          tree: [
+            {
+              path: "notes/thai.md",
+              type: "blob",
+              sha: "thai123"
+            }
+          ]
+        })
+      };
+    }
+
+    if (url.includes("/git/blobs/thai123")) {
+      return {
+        ok: true,
+        json: async () => ({
+          encoding: "base64",
+          content: encodedContent
+        })
+      };
+    }
+  };
+
+  const result = await retrieveGitHubNotes({
+    owner: "owner",
+    repository: "repository",
+    branch: "main",
+    fetchImpl
+  });
+
+  assert.equal(result[0].content, expectedContent);
+});
+
