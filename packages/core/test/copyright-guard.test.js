@@ -60,9 +60,6 @@ test("supports metadata-only decision", () => {
   });
 });
 
-  assert.equal(result.decision, "metadata-only");
-});
-
 test("redacts the entire body on an exact match", () => {
   const result = evaluateCopyrightGuard({
     parsedNote: {
