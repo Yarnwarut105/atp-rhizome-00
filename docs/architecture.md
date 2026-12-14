@@ -710,3 +710,26 @@ This change reduces the module's dependency on Node.js-specific APIs and support
 - No test failures were reported.
 
 These results verify the retrieval module at the unit-test level. Full browser integration of the Core Pipeline has not yet been verified.
+
+## GitHub Repository Integration and Dynamic Graph Rendering
+
+The ATP Rhizome viewer has been integrated with the Core Pipeline to generate graph data directly from Markdown files stored in a GitHub repository, replacing the previous static JSON-based data loading approach.
+
+The integration uses `buildRepositoryGraph()` as the entry point for repository processing. The pipeline retrieves Markdown files through GitHub Retrieval, converts them into Note objects through GitHub Ingestion, parses their metadata and Wikilinks, and constructs graph nodes and edges through the Graph Builder.
+
+The resulting graph is passed to `createGraphViewModel()`, which transforms the graph structure into a representation suitable for three-dimensional visualization, including node positions and relationship data.
+
+The viewer now loads repository data directly through the Core Pipeline. Loading status and error handling have also been added to provide feedback during the data retrieval and graph construction process.
+
+### Initial Integration Results
+
+The integration was tested on GitHub Pages using the repository `Yarnwarut105/atp-rhizome-00`.
+
+The viewer successfully retrieved and displayed two Markdown-based nodes:
+
+- `docs/architecture.md`
+- `README.md`
+
+Each node can be selected to display its details in the viewer.
+
+This implementation establishes the initial connection between GitHub-hosted Markdown content, the Core Pipeline, and the Three.js visualization layer. It provides the foundation for future repository-based knowledge graph exploration.
