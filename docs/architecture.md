@@ -509,3 +509,19 @@ Input validation is included for parsed notes, fingerprint record collections, a
 The implementation is covered by seven dedicated tests. The complete Core test suite currently reports **42 passing tests and 0 failures**.
 
 **Current limitation:** This implementation detects only exact full-body matches. Partial copying and modified text are not detected at this stage.
+
+### Repository Pipeline Integration
+
+การพัฒนา Repository Pipeline มีเป้าหมายเพื่อเชื่อมต่อโมดูลหลักของระบบ ATP Rhizome ให้สามารถประมวลผลข้อมูลจาก GitHub Repository จนกลายเป็น Graph Structure ได้อย่างต่อเนื่อง
+
+กระบวนการประกอบด้วย 3 ขั้นตอนหลัก
+
+1. **GitHub Retrieval:** ดึงไฟล์ Markdown จาก GitHub Repository
+2. **GitHub Ingestion:** แปลงไฟล์ที่ดึงมาให้อยู่ในรูปแบบ Note Records โดยกำหนด ID จากชื่อ Repository และตำแหน่งไฟล์
+3. **Graph Builder:** วิเคราะห์ Notes และสร้าง Nodes กับ Edges จากความสัมพันธ์ของ Wikilinks
+
+โมดูล `repository-pipeline.js` ทำหน้าที่ประสานการทำงานของทั้งสามส่วน โดยรับข้อมูล Repository ได้แก่ Owner, Repository Name และ Branch แล้วส่งต่อข้อมูลตามลำดับจนได้ผลลัพธ์ Graph
+
+การทดสอบ Integration ครอบคลุมการสร้าง Graph จาก Markdown หลายไฟล์ การละเว้นไฟล์ที่ไม่ใช่ Markdown และการจัดการ Repository ที่ไม่มีไฟล์ Markdown
+
+ผลการทดสอบรวมของ Core ณ ขั้นตอนนี้คือ 45 Tests ผ่านทั้งหมด โดยการทดสอบ GitHub API ใช้ Mock Responses เพื่อจำลองการตอบกลับจากบริการภายนอก
