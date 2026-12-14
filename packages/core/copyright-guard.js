@@ -55,6 +55,10 @@ export function evaluateCopyrightGuard({
     reason: "Exact fingerprint match found"
   };
 
+  if (onExactMatch === "metadata-only") {
+    result.metadata = parsedNote.metadata ?? {};
+  }
+
   if (onExactMatch === "redact") {
     result.redactedBody = "";
   }
