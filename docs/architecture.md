@@ -694,3 +694,19 @@ This separation allows graph nodes and edges to be modified independently of the
 - Successfully rotated the graph using mouse interaction through OrbitControls.
 
 These behaviors were manually verified through the deployed GitHub Pages application.
+
+## Browser-Compatible GitHub Retrieval
+
+The `packages/core/github-retrieval.js` module has been updated to support browser environments.
+
+The Node.js `Buffer` API previously used for Base64 decoding has been replaced with browser-compatible Web APIs: `atob()`, `Uint8Array`, and `TextDecoder`.
+
+This change reduces the module's dependency on Node.js-specific APIs and supports UTF-8 text decoding, including Thai-language Markdown content.
+
+**Test Results**
+
+- Added a Unit Test for UTF-8 content decoding.
+- All 73 tests passed.
+- No test failures were reported.
+
+These results verify the retrieval module at the unit-test level. Full browser integration of the Core Pipeline has not yet been verified.
