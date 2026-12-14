@@ -585,3 +585,49 @@ Tests cover 3D position generation, unit-sphere placement, label assignment, edg
 The complete Core test suite currently reports **72 passing tests and 0 failures**.
 
 **Current limitations:** This module only prepares visualization data and initial positions. It does not render a 3D scene, implement node interactions, or perform force-directed graph layout.
+
+## 3D Graph Viewer
+
+### Purpose
+
+The 3D Graph Viewer provides an interactive visual representation of relationships between notes in ATP Rhizome.
+
+It consumes structured graph data from the Graph View Model and renders nodes and edges in a three-dimensional environment using Three.js.
+
+### Rendering Architecture
+
+The viewer architecture consists of three main components:
+
+1. **Core Graph Processing:** Builds the graph and processes relationships between notes.
+2. **Graph View Model:** Converts graph data into a presentation-ready structure containing node identifiers, labels, edge information, and 3D coordinates.
+3. **3D Viewer:** Uses Three.js and WebGL to render graph nodes and their connections.
+
+This separation keeps graph processing independent from the presentation layer and allows the viewer interface to evolve without changing the underlying graph logic.
+
+### Three-Dimensional Node Positioning
+
+The Graph View Model uses a Fibonacci Sphere distribution to calculate initial node positions.
+
+Each node receives three-dimensional coordinates (X, Y, Z), which can be directly mapped to Three.js objects.
+
+### Edge Rendering
+
+Edges represent relationships between source and target nodes.
+
+Only resolved edges with valid source and target nodes are rendered as visible connections in the initial viewer implementation. Unresolved relationships remain part of the graph data but are not rendered as connecting lines.
+
+### User Interaction
+
+The initial viewer design supports:
+
+- OrbitControls for rotating and zooming the graph.
+- Raycasting for detecting node selection.
+- Basic note-label display when a node is selected.
+
+### Initial Development Scope
+
+The first implementation focuses on validating the rendering pipeline using sample graph data before connecting to live GitHub repository data.
+
+The initial scope includes node rendering, edge rendering, camera interaction, and basic node selection.
+
+The interface layout and visual styling will be refined later based on the UX/UI design prepared in Figma.
