@@ -512,16 +512,16 @@ The implementation is covered by seven dedicated tests. The complete Core test s
 
 ### Repository Pipeline Integration
 
-การพัฒนา Repository Pipeline มีเป้าหมายเพื่อเชื่อมต่อโมดูลหลักของระบบ ATP Rhizome ให้สามารถประมวลผลข้อมูลจาก GitHub Repository จนกลายเป็น Graph Structure ได้อย่างต่อเนื่อง
+The Repository Pipeline integrates the three main data-processing modules into a single workflow.
 
-กระบวนการประกอบด้วย 3 ขั้นตอนหลัก
+The pipeline consists of:
 
-1. **GitHub Retrieval:** ดึงไฟล์ Markdown จาก GitHub Repository
-2. **GitHub Ingestion:** แปลงไฟล์ที่ดึงมาให้อยู่ในรูปแบบ Note Records โดยกำหนด ID จากชื่อ Repository และตำแหน่งไฟล์
-3. **Graph Builder:** วิเคราะห์ Notes และสร้าง Nodes กับ Edges จากความสัมพันธ์ของ Wikilinks
+1. **GitHub Retrieval:** Retrieves Markdown files from a GitHub repository.
+2. **GitHub Ingestion:** Converts retrieved files into Note records, using the repository identifier and file path to construct each note ID.
+3. **Graph Builder:** Parses the notes and constructs graph nodes and edges from Wikilinks.
 
-โมดูล `repository-pipeline.js` ทำหน้าที่ประสานการทำงานของทั้งสามส่วน โดยรับข้อมูล Repository ได้แก่ Owner, Repository Name และ Branch แล้วส่งต่อข้อมูลตามลำดับจนได้ผลลัพธ์ Graph
+The `repository-pipeline.js` module coordinates these operations. It accepts the repository owner, repository name, and branch, then returns the resulting graph structure.
 
-การทดสอบ Integration ครอบคลุมการสร้าง Graph จาก Markdown หลายไฟล์ การละเว้นไฟล์ที่ไม่ใช่ Markdown และการจัดการ Repository ที่ไม่มีไฟล์ Markdown
+Integration tests cover graph construction from multiple Markdown files, filtering non-Markdown files, and handling repositories with no Markdown files.
 
-ผลการทดสอบรวมของ Core ณ ขั้นตอนนี้คือ 45 Tests ผ่านทั้งหมด โดยการทดสอบ GitHub API ใช้ Mock Responses เพื่อจำลองการตอบกลับจากบริการภายนอก
+The complete Core test suite currently reports **45 passing tests and 0 failures**. GitHub API responses are mocked during these tests; live API integration has not yet been verified.
