@@ -670,3 +670,11 @@ The current implementation uses sample data and has not yet been connected to li
 Browser-based verification is still required, including graph rendering, camera controls, node selection, and viewport resizing.
 
 Future work will integrate repository data and refine the interface according to the UX/UI design prepared in Figma.
+
+## Landing Page
+
+A root-level `index.html` has been added to serve as the main entry point for the ATP Rhizome website.
+
+The landing page introduces the project and provides navigation to the 3D Graph Viewer located at `apps/viewer/`.
+
+Separating the landing page from the viewer establishes a clear entry point for visitors and distinguishes project introduction from interactive graph exploration.
