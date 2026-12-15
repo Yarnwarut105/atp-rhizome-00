@@ -217,6 +217,8 @@ async function loadGraph() {
       branch: REPOSITORY.branch
     });
 
+    console.log("Retrieved Graph Data:", graphData);
+
     status.textContent = "Building 3D graph...";
 
     const graph = createGraphViewModel(graphData);
