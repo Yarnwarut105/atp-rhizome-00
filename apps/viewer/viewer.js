@@ -218,6 +218,20 @@ async function loadGraph() {
     });
 
     console.log("Retrieved Graph Data:", graphData);
+    
+    console.log(
+  "Retrieved Notes:",
+  graphData.nodes.map(node => ({
+    id: node.id,
+    metadata: node.metadata,
+    body: node.body
+  }))
+);
+
+console.log(
+  "Edges Detail:",
+  JSON.stringify(graphData.edges, null, 2)
+);
 
     status.textContent = "Building 3D graph...";
 
