@@ -765,3 +765,11 @@ The Viewer successfully loaded and rendered the repository graph without unresol
 The Viewer successfully retrieves repository data through the Repository Pipeline and transforms the result into a Graph View Model for rendering with Three.js.
 
 The current deployment generates 2 nodes, with 0 resolved links and 0 unresolved links. This confirms that the basic repository retrieval, graph construction, and visualization pipeline is functioning as expected.
+
+### Node Detail Integration
+
+The Viewer now connects the Graph View Model to the Node Details panel. When a user selects a graph node, the interface displays the corresponding note title, metadata, and body.
+
+Node data is passed through the Three.js object's `userData` property, allowing the node selection handler to access the associated note information. In the MVP implementation, note content is displayed as raw Markdown using `textContent`, preventing repository content from being interpreted as HTML.
+
+Deployment testing on GitHub Pages confirmed that the Viewer can retrieve repository data, build the 3D graph, and display the selected node's details successfully.
