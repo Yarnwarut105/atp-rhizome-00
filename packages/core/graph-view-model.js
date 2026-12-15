@@ -36,6 +36,8 @@ export function createGraphViewModel(graph) {
         typeof node.metadata?.title === "string"
           ? node.metadata.title
           : node.id,
+      metadata: node.metadata ?? {},
+      body: node.body ?? "",
       position: {
         x: Math.cos(angle) * radius,
         y,
