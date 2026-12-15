@@ -30,6 +30,13 @@ if (!status) {
 if (!nodeTitle) {
   throw new Error("Node title element not found");
 }
+if (!nodeMetadata) {
+  throw new Error("Node metadata element not found");
+}
+
+if (!nodeBody) {
+  throw new Error("Node body element not found");
+}
 
 // Three.js objects
 let scene;
@@ -114,7 +121,9 @@ function renderNodes(graph) {
 
     sphere.userData = {
       id: node.id,
-      label: node.label
+      label: node.label,
+      metadata: node.metadata,
+      body: node.body
     };
 
     scene.add(sphere);
@@ -177,9 +186,14 @@ function setupNodeSelection() {
 
       if (intersections.length > 0) {
         const selected = intersections[0].object;
-
-        nodeTitle.textContent =
-          selected.userData.label;
+        const data = selected.userData;
+      
+        nodeTitle.textContent = data.label;
+      
+        nodeMetadata.textContent =
+          JSON.stringify(data.metadata, null, 2);
+      
+        nodeBody.textContent = data.body;
       }
     }
   );
