@@ -207,6 +207,7 @@ function animate() {
 }
 
 // Load repository and build graph
+
 async function loadGraph() {
   try {
     status.textContent = "Loading GitHub repository...";
@@ -217,38 +218,6 @@ async function loadGraph() {
       branch: REPOSITORY.branch
     });
 
-    console.log("Retrieved Graph Data:", graphData);
-    
-    console.log(
-  "Retrieved Notes:",
-  graphData.nodes.map(node => ({
-    id: node.id,
-    metadata: node.metadata,
-    body: node.body
-  }))
-);
-    
-const architectureNode = graphData.nodes.find(
-  node => node.id.endsWith("docs/architecture.md")
-);
-
-console.log(
-  "Architecture Full Body:",
-  JSON.stringify(architectureNode?.body, null, 2)
-);
-
-console.log(
-  "Wikilink Matches:",
-  [...(architectureNode?.body ?? "").matchAll(/\[\[(.*?)\]\]/g)]
-    .map(match => match[0])
-);
-
-status.textContent = "Building 3D graph...";
-console.log(
-  "Edges Detail:",
-  JSON.stringify(graphData.edges, null, 2)
-);
-
     status.textContent = "Building 3D graph...";
 
     const graph = createGraphViewModel(graphData);
@@ -256,17 +225,18 @@ console.log(
     renderNodes(graph);
     renderEdges(graph);
 
-   const resolvedEdges =
-  graph.edges.filter(edge => edge.resolved).length;
+    const resolvedEdges =
+      graph.edges.filter(edge => edge.resolved).length;
 
-  const unresolvedEdges =
-    graph.edges.length - resolvedEdges;
-  
-  status.textContent =
-    `3D graph ready: ${graph.nodes.length} nodes, ` +
-    `${resolvedEdges} resolved links, ` +
-    `${unresolvedEdges} unresolved links`;
-    } catch (error) {
+    const unresolvedEdges =
+      graph.edges.length - resolvedEdges;
+
+    status.textContent =
+      `3D graph ready: ${graph.nodes.length} nodes, ` +
+      `${resolvedEdges} resolved links, ` +
+      `${unresolvedEdges} unresolved links`;
+
+  } catch (error) {
     console.error("Failed to load graph:", error);
 
     status.textContent =
