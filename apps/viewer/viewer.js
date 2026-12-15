@@ -227,7 +227,23 @@ async function loadGraph() {
     body: node.body
   }))
 );
+    
+const architectureNode = graphData.nodes.find(
+  node => node.id.endsWith("docs/architecture.md")
+);
 
+console.log(
+  "Architecture Full Body:",
+  JSON.stringify(architectureNode?.body, null, 2)
+);
+
+console.log(
+  "Wikilink Matches:",
+  [...(architectureNode?.body ?? "").matchAll(/\[\[(.*?)\]\]/g)]
+    .map(match => match[0])
+);
+
+status.textContent = "Building 3D graph...";
 console.log(
   "Edges Detail:",
   JSON.stringify(graphData.edges, null, 2)
