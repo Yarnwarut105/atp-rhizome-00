@@ -224,9 +224,17 @@ async function loadGraph() {
     renderNodes(graph);
     renderEdges(graph);
 
-    status.textContent =
-      `3D graph ready: ${graph.nodes.length} nodes, ${graph.edges.length} links`;
-  } catch (error) {
+   const resolvedEdges =
+  graph.edges.filter(edge => edge.resolved).length;
+
+  const unresolvedEdges =
+    graph.edges.length - resolvedEdges;
+  
+  status.textContent =
+    `3D graph ready: ${graph.nodes.length} nodes, ` +
+    `${resolvedEdges} resolved links, ` +
+    `${unresolvedEdges} unresolved links`;
+    } catch (error) {
     console.error("Failed to load graph:", error);
 
     status.textContent =
