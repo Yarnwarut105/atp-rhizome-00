@@ -733,3 +733,29 @@ The viewer successfully retrieved and displayed two Markdown-based nodes:
 Each node can be selected to display its details in the viewer.
 
 This implementation establishes the initial connection between GitHub-hosted Markdown content, the Core Pipeline, and the Three.js visualization layer. It provides the foundation for future repository-based knowledge graph exploration.
+
+### Viewer Graph Validation — Unresolved Wikilink Resolution
+
+**Status:** Completed
+
+**Problem**
+
+The Viewer initially reported one unresolved link originating from `docs/architecture.md`, with `targetTitle` set to `target`.
+
+**Root Cause**
+
+The architecture documentation contained [[target]'] as a syntax example. The Parser correctly interpreted this pattern as a Wikilink, causing the Graph Builder to generate an unresolved edge.
+
+**Resolution**
+
+Updated the example text in `docs/architecture.md` to avoid using actual Wikilink syntax in explanatory documentation.
+
+**Validation Results**
+
+- Nodes: 2
+- Resolved Links: 0
+- Unresolved Links: 0
+
+**Outcome**
+
+The Viewer successfully loaded and rendered the repository graph without unresolved links caused by documentation examples.
