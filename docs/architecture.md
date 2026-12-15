@@ -759,3 +759,9 @@ Updated the example text in `docs/architecture.md` to avoid using actual Wikilin
 **Outcome**
 
 The Viewer successfully loaded and rendered the repository graph without unresolved links caused by documentation examples.
+
+### Core and 3D Viewer Integration
+
+The Viewer successfully retrieves repository data through the Repository Pipeline and transforms the result into a Graph View Model for rendering with Three.js.
+
+The current deployment generates 2 nodes, with 0 resolved links and 0 unresolved links. This confirms that the basic repository retrieval, graph construction, and visualization pipeline is functioning as expected.
