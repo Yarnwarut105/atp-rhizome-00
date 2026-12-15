@@ -129,3 +129,36 @@ test("rejects edges with missing source nodes", () => {
     TypeError
   );
 });
+
+test("preserves node metadata and body", () => {
+  const metadata = {
+    title: "Note A",
+    tags: ["research", "philosophy"]
+  };
+
+  const body = "This is the note content.";
+
+  const result = createGraphViewModel({
+    nodes: [
+      {
+        id: "a",
+        metadata,
+        body
+      }
+    ],
+    edges: []
+  });
+
+  assert.deepEqual(result.nodes[0].metadata, metadata);
+  assert.equal(result.nodes[0].body, body);
+});
+
+test("supports nodes without metadata and body", () => {
+  const result = createGraphViewModel({
+    nodes: [{ id: "a" }],
+    edges: []
+  });
+
+  assert.equal(result.nodes[0].label, "a");
+});
+
