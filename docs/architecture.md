@@ -18,7 +18,7 @@ The Parser returns a structured object containing:
 
 - metadata: YAML frontmatter fields
 - body: Markdown content without frontmatter
-- links: extracted wikilink targets
+- links: extracted wikilink target
 
 The Parser preserves link occurrences in source order.
 Duplicate links are not removed during parsing.
@@ -60,7 +60,7 @@ Implement Wikilink extraction while preserving link occurrences and source order
 
 The Parser now supports:
 
-- Wikilink extraction using `[[target]]` syntax
+- Wikilink extraction using target syntax
 - Multiple wikilinks per document
 - Source-order preservation
 - Duplicate link preservation
