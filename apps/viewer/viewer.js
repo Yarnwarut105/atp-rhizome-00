@@ -16,6 +16,8 @@ const REPOSITORY = {
 const container = document.getElementById("graph");
 const status = document.getElementById("viewer-status");
 const nodeTitle = document.getElementById("node-title");
+const nodeMetadata = document.getElementById("node-metadata");
+const nodeBody = document.getElementById("node-body");
 
 if (!container) {
   throw new Error("Graph container not found");
