@@ -877,3 +877,15 @@ Before production deployment, the session mechanism must be upgraded to an appro
 The GitHub App configuration and installation callback parsing modules have been created. The authentication flow is under development and still requires secure session handling, authorization code exchange, and authorization verification.
 
 Live callback and GitHub API integration testing remain pending until a backend deployment URL and registered callback URL are available.
+
+### GitHub Authentication Route
+
+The backend provides an HTTP route to initiate GitHub authentication. This route creates the authorization request and coordinates with the OAuth Session Store.
+
+When a user accesses `/api/github/auth`, the backend generates an OAuth State and PKCE Code Verifier, stores them in the server-side session store, and issues an HttpOnly, SameSite=Lax session cookie before redirecting the browser to the GitHub authorization endpoint.
+
+The cookie has a 10-minute lifetime and is restricted to the OAuth callback path. The Secure attribute is enabled in the production environment.
+
+This design separates HTTP route handling from authentication logic and prevents sensitive OAuth session values from being exposed to browser-side JavaScript.
+
+**Status:** Route structure prepared. Live redirect and callback testing remain pending until the backend deployment URL and GitHub callback URL are configured.
