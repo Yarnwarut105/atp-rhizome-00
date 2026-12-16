@@ -36,9 +36,35 @@ test("retrieves the correct user from a session", () => {
   });
 });
 
+test("allows retrieving a session more than once", () => {
+  const session = createUserSession({
+    id: 12345,
+    username: "test-user"
+  });
+
+  assert.notEqual(
+    getUserSession(session.sessionId),
+    null
+  );
+
+  assert.notEqual(
+    getUserSession(session.sessionId),
+    null
+  );
+});
+
 test("rejects an invalid session ID", () => {
   assert.equal(
     getUserSession("invalid-session"),
+    null
+  );
+});
+
+test("rejects an unknown but correctly formatted session ID", () => {
+  const unknownSessionId = "A".repeat(43);
+
+  assert.equal(
+    getUserSession(unknownSessionId),
     null
   );
 });
@@ -50,6 +76,38 @@ test("rejects invalid user data", () => {
       username: "test-user"
     });
   });
+
+  assert.throws(() => {
+    createUserSession({
+      id: 12345,
+      username: ""
+    });
+  });
+
+  assert.throws(() => {
+    createUserSession({
+      id: Number.MAX_SAFE_INTEGER + 1,
+      username: "test-user"
+    });
+  });
+});
+
+test("does not expose internal session user data", () => {
+  const session = createUserSession({
+    id: 12345,
+    username: "test-user"
+  });
+
+  const result = getUserSession(session.sessionId);
+
+  result.user.username = "modified-user";
+
+  const secondResult = getUserSession(session.sessionId);
+
+  assert.equal(
+    secondResult.user.username,
+    "test-user"
+  );
 });
 
 test("destroys a user session", () => {
@@ -66,5 +124,19 @@ test("destroys a user session", () => {
   assert.equal(
     getUserSession(session.sessionId),
     null
+  );
+});
+
+test("rejects destroying an invalid session ID", () => {
+  assert.equal(
+    destroyUserSession("invalid-session"),
+    false
+  );
+});
+
+test("rejects destroying an unknown session", () => {
+  assert.equal(
+    destroyUserSession("A".repeat(43)),
+    false
   );
 });
