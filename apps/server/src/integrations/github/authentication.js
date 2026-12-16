@@ -99,6 +99,7 @@ const GITHUB_TOKEN_URL =
   "https://github.com/login/oauth/access_token";
 
 
+
 export async function exchangeGitHubAuthorizationCode({
   code,
   codeVerifier
@@ -119,22 +120,25 @@ export async function exchangeGitHubAuthorizationCode({
     "GITHUB_CALLBACK_URL"
   );
 
-  const tokenUrl = new URL(GITHUB_TOKEN_URL);
-
-  tokenUrl.search = new URLSearchParams({
+  const body = new URLSearchParams({
     client_id: clientId,
     client_secret: clientSecret,
     code,
     redirect_uri: redirectUri,
     code_verifier: codeVerifier
-  }).toString();
-
-  const response = await fetch(tokenUrl, {
-    method: "POST",
-    headers: {
-      Accept: "application/json"
-    }
   });
+
+  const response = await fetch(
+    "https://github.com/login/oauth/access_token",
+    {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body
+    }
+  );
 
   if (!response.ok) {
     throw new Error("GitHub token exchange failed");
@@ -153,7 +157,6 @@ export async function exchangeGitHubAuthorizationCode({
     accessToken: result.access_token
   };
 }
-
 
 export async function getGitHubAuthenticatedUser(accessToken) {
   if (
