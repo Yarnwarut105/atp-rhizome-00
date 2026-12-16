@@ -98,6 +98,7 @@ export function validateGitHubOAuthCallback({
 const GITHUB_TOKEN_URL =
   "https://github.com/login/oauth/access_token";
 
+
 export async function exchangeGitHubAuthorizationCode({
   code,
   codeVerifier
@@ -118,21 +119,21 @@ export async function exchangeGitHubAuthorizationCode({
     "GITHUB_CALLBACK_URL"
   );
 
-  const body = new URLSearchParams({
+  const tokenUrl = new URL(GITHUB_TOKEN_URL);
+
+  tokenUrl.search = new URLSearchParams({
     client_id: clientId,
     client_secret: clientSecret,
     code,
     redirect_uri: redirectUri,
     code_verifier: codeVerifier
-  });
+  }).toString();
 
-  const response = await fetch(GITHUB_TOKEN_URL, {
+  const response = await fetch(tokenUrl, {
     method: "POST",
     headers: {
-      Accept: "application/json",
-      "Content-Type": "application/x-www-form-urlencoded"
-    },
-    body
+      Accept: "application/json"
+    }
   });
 
   if (!response.ok) {
@@ -149,11 +150,10 @@ export async function exchangeGitHubAuthorizationCode({
   }
 
   return {
-    accessToken: result.access_token,
-    tokenType: result.token_type,
-    scope: result.scope
+    accessToken: result.access_token
   };
 }
+
 
 export async function getGitHubAuthenticatedUser(accessToken) {
   if (
