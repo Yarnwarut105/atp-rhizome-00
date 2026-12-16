@@ -903,3 +903,69 @@ After successful callback validation, the session cookie is cleared and a valida
 ### Implementation Status
 
 The login route and OAuth callback route have been prepared. Authorization code exchange, secure user access token storage, and live GitHub integration testing remain pending.
+
+## GitHub Authentication and OAuth Integration
+
+### Authentication Architecture
+
+ATP Rhizome uses a GitHub App with the OAuth Web Application Flow to authenticate users.
+
+The authentication process is separated from repository access. OAuth authorization establishes the user's identity, while GitHub App Installation Access Tokens will be used separately for repository operations.
+
+The authorization request includes a randomly generated `state` value and PKCE parameters using the S256 challenge method.
+
+The OAuth state and code verifier are stored server-side through an OAuth session store. The session identifier is delivered through an HTTP-only cookie with SameSite=Lax and a callback-specific path.
+
+### OAuth Callback Validation
+
+The server receives the authorization callback through a dedicated endpoint.
+
+Before accepting the authorization code, the server validates the OAuth session and compares the received state with the expected state using a timing-safe comparison.
+
+Invalid, missing, or expired sessions are rejected.
+
+### Authorization Code Exchange
+
+After callback validation, the server can exchange the authorization code for a GitHub User Access Token through the GitHub OAuth token endpoint.
+
+The exchange uses the application's Client ID, Client Secret, redirect URI, and PKCE code verifier.
+
+Sensitive credentials and tokens remain server-side and must never be exposed to the frontend.
+
+### GitHub User Profile Retrieval
+
+The authentication integration includes a function for retrieving the authenticated user's profile through GitHub's `GET /user` API endpoint.
+
+The selected profile data includes:
+
+- GitHub User ID
+- Username
+- Display name
+- Avatar URL
+- Profile URL
+
+This information provides the identity foundation for creating an ATP Rhizome user session.
+
+### Token Separation
+
+The architecture distinguishes between two token types:
+
+- **User Access Token:** Used for authenticated user operations and retrieving user identity.
+- **Installation Access Token:** Used for repository operations within the permissions granted to a GitHub App installation.
+
+These tokens serve different purposes and must be handled independently.
+
+### Implementation Status
+
+The following components have been added to the server-side codebase:
+
+- GitHub OAuth authorization request generation
+- OAuth state and PKCE generation
+- Server-side OAuth session storage
+- OAuth callback validation
+- Authorization code exchange function
+- GitHub authenticated user profile retrieval function
+
+The complete end-to-end authentication flow has not yet been verified in a deployed environment.
+
+Token persistence, ATP Rhizome user session creation, installation authorization verification, and integration testing remain pending.
