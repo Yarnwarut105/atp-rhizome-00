@@ -1,5 +1,8 @@
+
 import {
-  getUserSession
+  createUserSession,
+  getUserSession,
+  destroyUserSession
 } from "../integrations/github/user-session-store.js";
 
 import {
@@ -14,16 +17,15 @@ import {
   consumeOAuthSession
 } from "../integrations/github/session-store.js";
 
-import {
-  createUserSession
-} from "../integrations/github/user-session-store.js";
-
 const CALLBACK_PATH = "/api/github/auth/callback";
 const LOGIN_PATH = "/api/github/auth";
+const ME_PATH = "/api/auth/me";
+const LOGOUT_PATH = "/api/auth/logout";
 
 const OAUTH_COOKIE = "atp_oauth_session";
 const USER_COOKIE = "atp_session";
 
+// Read a cookie from the incoming request.
 function getCookie(req, name) {
   const cookies = (req.headers.cookie ?? "").split(";");
 
@@ -38,6 +40,7 @@ function getCookie(req, name) {
   return cookie.slice(name.length + 1);
 }
 
+// Clear the temporary OAuth cookie.
 function clearOAuthCookie() {
   return (
     `${OAUTH_COOKIE}=; HttpOnly; SameSite=Lax; ` +
@@ -46,6 +49,7 @@ function clearOAuthCookie() {
   );
 }
 
+// Create the authenticated user's cookie.
 function createUserCookie(sessionId) {
   return (
     `${USER_COOKIE}=${sessionId}; HttpOnly; SameSite=Lax; ` +
@@ -54,6 +58,16 @@ function createUserCookie(sessionId) {
   );
 }
 
+// Clear the authenticated user's cookie.
+function clearUserCookie() {
+  return (
+    `${USER_COOKIE}=; HttpOnly; SameSite=Lax; ` +
+    "Path=/; Max-Age=0" +
+    (process.env.NODE_ENV === "production" ? "; Secure" : "")
+  );
+}
+
+// Send a JSON response.
 function sendJson(res, statusCode, body, cookies = []) {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
@@ -68,6 +82,30 @@ function sendJson(res, statusCode, body, cookies = []) {
   res.end(JSON.stringify(body));
 }
 
+// Validate the request Origin against the configured frontend Origin.
+function validateRequestOrigin(req) {
+  const allowedOrigin = process.env.APP_ORIGIN;
+  const receivedOrigin = req.headers.origin;
+
+  if (!allowedOrigin || !receivedOrigin) {
+    return false;
+  }
+
+  try {
+    const configured = new URL(allowedOrigin);
+    const received = new URL(receivedOrigin);
+
+    return (
+      configured.origin === allowedOrigin &&
+      received.origin === receivedOrigin &&
+      configured.origin === received.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Start GitHub OAuth login.
 function handleLogin(req, res) {
   try {
     const {
@@ -112,6 +150,7 @@ function handleLogin(req, res) {
   return true;
 }
 
+// Handle GitHub OAuth callback.
 async function handleCallback(req, res) {
   const url = new URL(
     req.url ?? "/",
@@ -188,6 +227,8 @@ async function handleCallback(req, res) {
 
   return true;
 }
+
+// Check the current authentication status.
 function handleMe(req, res) {
   const sessionId = getCookie(req, USER_COOKIE);
   const session = getUserSession(sessionId);
@@ -212,11 +253,48 @@ function handleMe(req, res) {
   return true;
 }
 
+// Log out and invalidate the current user session.
+function handleLogout(req, res) {
+  if (!validateRequestOrigin(req)) {
+    sendJson(res, 403, {
+      error: {
+        code: "CSRF_VALIDATION_FAILED",
+        message: "Request origin is not allowed"
+      }
+    });
+
+    return true;
+  }
+
+  const sessionId = getCookie(req, USER_COOKIE);
+
+  if (sessionId) {
+    destroyUserSession(sessionId);
+  }
+
+  sendJson(res, 200, {
+    authenticated: false,
+    message: "Logged out successfully"
+  }, [
+    clearUserCookie()
+  ]);
+
+  return true;
+}
+
+// Route requests to the authentication handlers.
 export function handleAuthRoutes(req, res) {
   const url = new URL(
     req.url ?? "/",
     "http://localhost"
   );
+
+  if (
+    req.method === "POST" &&
+    url.pathname === LOGOUT_PATH
+  ) {
+    return handleLogout(req, res);
+  }
 
   if (req.method !== "GET") {
     return false;
@@ -229,9 +307,10 @@ export function handleAuthRoutes(req, res) {
   if (url.pathname === CALLBACK_PATH) {
     return handleCallback(req, res);
   }
-  
-  if (url.pathname === "/api/auth/me") {
-  return handleMe(req, res);
-}
+
+  if (url.pathname === ME_PATH) {
+    return handleMe(req, res);
+  }
+
   return false;
 }
