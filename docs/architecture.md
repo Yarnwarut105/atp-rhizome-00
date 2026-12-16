@@ -829,3 +829,37 @@ The Backend Foundation is intended to support the following components:
 Sensitive credentials, including the GitHub App private key and access tokens, must remain on the backend and must not be exposed to the Frontend.
 
 At this stage, the architecture and initial implementation have been defined. Runtime testing and deployment remain pending.
+
+### GitHub App Integration and Authentication
+
+ATP Rhizome uses a GitHub App as its primary integration mechanism for accessing member repositories. GitHub repositories remain the source of truth for Notes, avoiding the need for a centralized database to store user-generated content.
+
+The integration consists of two separate authentication responsibilities.
+
+**User Authentication**
+
+The backend uses the GitHub OAuth web application flow to identify users. The authorization request uses a cryptographically random `state` value for CSRF protection and PKCE with the S256 challenge method to protect the authorization code exchange.
+
+**GitHub App Installation**
+
+The GitHub App installation defines which repositories the application is authorized to access. The backend uses installation access tokens to make GitHub API requests within the permissions and repository scope granted to the installation.
+
+**Module Responsibilities**
+
+- `github-app.js`: Provides public GitHub App configuration and generates the installation URL. Public configuration is separated from private credentials.
+- `installation.js`: Parses and validates the format of installation callback parameters.
+- `authentication.js`: Designed to create GitHub authorization requests and validate OAuth callback parameters.
+
+**Security Requirements**
+
+Installation IDs received from callback parameters are untrusted input. The backend must verify the installation and its relationship to the authenticated user before accessing repository resources.
+
+Client secrets, private keys, and access tokens must remain on the backend. OAuth state and PKCE code verifiers must be stored securely for the duration of the authorization flow.
+
+User access tokens and installation access tokens serve different purposes and must not be treated as interchangeable.
+
+**Implementation Status**
+
+The GitHub App configuration and installation callback parsing modules have been created. The authentication flow is under development and still requires secure session handling, authorization code exchange, and authorization verification.
+
+Live callback and GitHub API integration testing remain pending until a backend deployment URL and registered callback URL are available.
