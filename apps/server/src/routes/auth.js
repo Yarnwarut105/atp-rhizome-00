@@ -201,7 +201,7 @@ async function handleCallback(req, res) {
       token.accessToken
     );
 
-    const userSession = createUserSession(user);
+    const userSession = createUserSession(user, accessToken)
 
     sendJson(res, 200, {
       status: "authenticated",
