@@ -969,3 +969,63 @@ The following components have been added to the server-side codebase:
 The complete end-to-end authentication flow has not yet been verified in a deployed environment.
 
 Token persistence, ATP Rhizome user session creation, installation authorization verification, and integration testing remain pending.
+
+## User Authentication and Session Management
+
+### OAuth Integration
+
+ATP Rhizome connects GitHub OAuth authentication to its backend membership system.
+
+The backend validates the OAuth callback and retrieves the previously created OAuth session. It then exchanges the authorization code for a GitHub User Access Token using the PKCE code verifier and GitHub App credentials.
+
+After obtaining the token, the backend requests the authenticated user's profile through the GitHub API.
+
+The GitHub User ID serves as the primary identity identifier, while the username is retained as supporting profile information.
+
+### User Session Management
+
+After successful authentication, the backend creates a separate ATP Rhizome user session.
+
+Session identifiers are generated using a cryptographically secure random generator. The server stores a SHA-256 hash of each session identifier rather than the raw identifier.
+
+The session record contains:
+
+- GitHub User ID
+- GitHub username
+- Creation timestamp
+- Expiration timestamp
+
+The prototype session lifetime is 12 hours.
+
+The browser receives the raw session identifier through an HTTP-only cookie. SameSite protection is enabled, and the Secure attribute is enabled in production environments.
+
+### OAuth Session and User Session Separation
+
+The system maintains two distinct session types:
+
+- **OAuth Session:** Temporarily stores the OAuth state and PKCE code verifier during authentication.
+- **User Session:** Represents an authenticated member within ATP Rhizome.
+
+This separation keeps the external authentication process independent from the application's internal login state.
+
+### Session Storage Limitations
+
+The current implementation uses an in-memory session store as a development prototype.
+
+Sessions are lost when the server restarts. This implementation is not suitable for production deployment.
+
+A persistent server-side session store must be introduced before production use.
+
+### Implementation Status
+
+The backend now includes code for:
+
+- OAuth callback validation
+- Authorization code exchange
+- GitHub user profile retrieval
+- ATP Rhizome user session creation
+- Session cookie issuance
+
+End-to-end verification in a deployed environment is still pending.
+
+Session verification endpoints, logout functionality, CSRF protection, and persistent session storage remain future implementation tasks.
