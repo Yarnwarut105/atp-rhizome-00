@@ -6,12 +6,6 @@ import {
 } from "../integrations/github/user-session-store.js";
 
 import {
-  createUserSession,
-  getUserSession,
-  destroyUserSession
-} from "../integrations/github/user-session-store.js";
-
-import {
   createGitHubAuthorizationRequest,
   validateGitHubOAuthCallback,
   exchangeGitHubAuthorizationCode,
