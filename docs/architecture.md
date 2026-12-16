@@ -1029,3 +1029,28 @@ The backend now includes code for:
 End-to-end verification in a deployed environment is still pending.
 
 Session verification endpoints, logout functionality, CSRF protection, and persistent session storage remain future implementation tasks.
+
+## OAuth Token Exchange and Authentication
+
+After the user authorizes ATP Rhizome through GitHub OAuth, the backend receives an authorization code through the OAuth callback.
+
+The backend exchanges this authorization code for an access token using an HTTP POST request. OAuth credentials and exchange parameters are sent in the request body rather than exposed in the URL.
+
+The authentication flow uses OAuth State validation and PKCE with the S256 challenge method to protect the authorization process.
+
+After receiving the access token, the backend requests the authenticated GitHub user's profile through the GitHub REST API. It then creates an application-level user session.
+
+The session identifier is delivered through an HttpOnly cookie with SameSite protection and the Secure attribute in production environments.
+
+## Authentication Status Endpoint
+
+ATP Rhizome provides `GET /api/auth/me` to allow the frontend to determine whether the current user has an active authenticated session.
+
+The backend reads the session identifier from the `atp_session` cookie and validates it against the User Session Store.
+
+- **HTTP 200:** The session is valid. The endpoint returns the authenticated user's ID and username.
+- **HTTP 401:** The session is missing, invalid, or expired.
+
+The endpoint does not expose the session identifier or GitHub access token to the frontend.
+
+The current implementation uses an in-memory session store as a development prototype. Persistent session storage and additional production security controls remain future implementation tasks.
