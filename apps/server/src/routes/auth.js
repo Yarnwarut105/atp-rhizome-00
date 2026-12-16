@@ -122,7 +122,7 @@ function handleCallback(req, res) {
     });
 
     // PKCE verifier remains server-side.
-    // Token exchange will be implemented separately.
+    // Token exchange has not been implemented yet.
     void code;
     void session.codeVerifier;
 
