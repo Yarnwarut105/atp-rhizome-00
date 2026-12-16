@@ -62,10 +62,6 @@ export function validateGitHubOAuthCallback({
   code,
   providerError
 }) {
-  if (providerError) {
-    throw new Error("GitHub authorization was denied");
-  }
-
   if (
     typeof receivedState !== "string" ||
     typeof expectedState !== "string" ||
@@ -83,6 +79,10 @@ export function validateGitHubOAuthCallback({
     !timingSafeEqual(received, expected)
   ) {
     throw new Error("Invalid OAuth state");
+  }
+
+  if (providerError) {
+    throw new Error("GitHub authorization was denied");
   }
 
   if (typeof code !== "string" || !code) {
