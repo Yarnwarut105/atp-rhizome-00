@@ -1100,3 +1100,25 @@ Integration tests cover:
 All 101 automated tests passed with zero failures.
 
 **Security note:** Origin validation provides one layer of CSRF protection. It should not be considered a complete security solution on its own.
+
+## GitHub App JWT Generation
+
+ATP Rhizome introduces `app-jwt.js` to generate JSON Web Tokens (JWTs) for GitHub App authentication before making App-level GitHub API requests.
+
+The JWT uses the RS256 signing algorithm. The GitHub App Client ID is used as the issuer (`iss`), and the App's private key is used to sign the token.
+
+The JWT payload contains:
+
+- `iss`: GitHub App Client ID.
+- `iat`: Issued-at timestamp, set 60 seconds in the past to account for clock drift.
+- `exp`: Expiration timestamp, set within the allowed 10-minute lifetime.
+
+The Client ID and private key are read from backend environment variables. The private key is never exposed to the frontend.
+
+### Testing
+
+Automated tests cover JWT structure, header and payload claims, RSA signature verification, and missing configuration handling.
+
+All 106 automated tests passed with zero failures.
+
+**Note:** Tests use a generated RSA key pair. Authentication against the actual GitHub API has not yet been performed.
