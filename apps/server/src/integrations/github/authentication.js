@@ -94,3 +94,64 @@ export function validateGitHubOAuthCallback({
 
   return { code };
 }
+
+const GITHUB_TOKEN_URL =
+  "https://github.com/login/oauth/access_token";
+
+export async function exchangeGitHubAuthorizationCode({
+  code,
+  codeVerifier
+}) {
+  if (
+    typeof code !== "string" ||
+    !code ||
+    typeof codeVerifier !== "string" ||
+    !codeVerifier
+  ) {
+    throw new TypeError("Invalid OAuth exchange parameters");
+  }
+
+  const { clientId, clientSecret } =
+    getGitHubAppOAuthConfig();
+
+  const redirectUri = readRequiredEnv(
+    "GITHUB_CALLBACK_URL"
+  );
+
+  const body = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    code,
+    redirect_uri: redirectUri,
+    code_verifier: codeVerifier
+  });
+
+  const response = await fetch(GITHUB_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body
+  });
+
+  if (!response.ok) {
+    throw new Error("GitHub token exchange failed");
+  }
+
+  const result = await response.json();
+
+  if (
+    typeof result.access_token !== "string" ||
+    !result.access_token
+  ) {
+    throw new Error("GitHub did not return an access token");
+  }
+
+  return {
+    accessToken: result.access_token,
+    tokenType: result.token_type,
+    scope: result.scope
+  };
+}
+
