@@ -1,3 +1,6 @@
+import {
+  getGitHubAppOAuthConfig
+} from "./github-app.js";
 
 import {
   createHash,
