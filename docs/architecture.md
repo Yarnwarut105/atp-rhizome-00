@@ -858,6 +858,20 @@ Client secrets, private keys, and access tokens must remain on the backend. OAut
 
 User access tokens and installation access tokens serve different purposes and must not be treated as interchangeable.
 
+### OAuth Session Management
+
+ATP Rhizome requires temporary server-side session storage while users are redirected to GitHub for authentication and subsequently returned to the backend.
+
+The Session Store holds the OAuth State and PKCE Code Verifier. Each session is associated with a cryptographically secure random session identifier.
+
+Sessions have a 10-minute expiration period and are consumed and deleted when retrieved to prevent reuse.
+
+The initial implementation uses an in-memory JavaScript Map to support development without requiring a centralized database.
+
+This implementation is a development prototype, not a production-ready session solution. Sessions are lost when the server restarts, and in-memory storage does not support multiple server instances.
+
+Before production deployment, the session mechanism must be upgraded to an appropriate persistent or shared session store and integrated with secure cookies, including HttpOnly, Secure, and SameSite settings, alongside session fixation protections.
+
 **Implementation Status**
 
 The GitHub App configuration and installation callback parsing modules have been created. The authentication flow is under development and still requires secure session handling, authorization code exchange, and authorization verification.
