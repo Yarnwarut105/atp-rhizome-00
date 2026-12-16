@@ -155,3 +155,45 @@ export async function exchangeGitHubAuthorizationCode({
   };
 }
 
+export async function getGitHubAuthenticatedUser(accessToken) {
+  if (
+    typeof accessToken !== "string" ||
+    !accessToken
+  ) {
+    throw new TypeError("Invalid GitHub access token");
+  }
+
+  const response = await fetch(
+    "https://api.github.com/user",
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${accessToken}`,
+        "X-GitHub-Api-Version": "2026-03-10"
+      }
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to retrieve GitHub user");
+  }
+
+  const user = await response.json();
+
+  if (
+    !Number.isInteger(user.id) ||
+    typeof user.login !== "string"
+  ) {
+    throw new Error("Invalid GitHub user response");
+  }
+
+  return {
+    id: user.id,
+    username: user.login,
+    name: user.name,
+    avatarUrl: user.avatar_url,
+    profileUrl: user.html_url
+  };
+}
+
