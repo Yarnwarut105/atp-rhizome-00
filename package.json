@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "start": "node apps/server/src/server.js",
-    "test": "node --test packages/core/test/*.test.js"
+    "test": "node --test packages/core/test/*.test.js apps/server/test/*.test.js"
   }
 }
