@@ -1,3 +1,9 @@
+import {
+  createUserSession,
+  getUserSession,
+  getUserAccessToken,
+  destroyUserSession
+} from "../integrations/github/user-session-store.js";
 
 import {
   createUserSession,
