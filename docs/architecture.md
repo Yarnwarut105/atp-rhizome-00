@@ -1054,3 +1054,19 @@ The backend reads the session identifier from the `atp_session` cookie and valid
 The endpoint does not expose the session identifier or GitHub access token to the frontend.
 
 The current implementation uses an in-memory session store as a development prototype. Persistent session storage and additional production security controls remain future implementation tasks.
+
+## Logout and CSRF Origin Validation
+
+ATP Rhizome provides a logout endpoint through `POST /api/auth/logout`, allowing authenticated users to terminate their application sessions.
+
+Before processing a logout request, the backend validates the request's Origin against the configured `APP_ORIGIN` environment variable.
+
+Requests with a missing or unauthorized Origin are rejected with HTTP 403.
+
+After successful validation, the backend invalidates the associated user session in the User Session Store and instructs the client to clear the `atp_session` cookie.
+
+The session cookie uses the HttpOnly and SameSite=Lax attributes, with the Secure attribute enabled in production environments.
+
+The current implementation uses an in-memory session store. The `APP_ORIGIN` value must be configured to match the actual frontend origin before logout can be tested.
+
+Additional security controls and persistent session storage remain necessary before production deployment.
