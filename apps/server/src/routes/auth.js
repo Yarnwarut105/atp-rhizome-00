@@ -207,7 +207,10 @@ async function handleCallback(req, res) {
       token.accessToken
     );
 
-    const userSession = createUserSession(user, accessToken)
+    const userSession = createUserSession(
+      user,
+      token.accessToken
+    );
 
     sendJson(res, 200, {
       status: "authenticated",
@@ -233,6 +236,7 @@ async function handleCallback(req, res) {
 
   return true;
 }
+
 
 // Check the current authentication status.
 function handleMe(req, res) {
