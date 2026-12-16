@@ -24,37 +24,7 @@ function cleanupExpiredSessions() {
   }
 }
 
-export function createUserSession(user) {
-  if (
-    !user ||
-    !Number.isSafeInteger(user.id) ||
-    typeof user.username !== "string" ||
-    !user.username
-  ) {
-    throw new TypeError("Invalid user data");
-  }
-
-  cleanupExpiredSessions();
-
-  const sessionId = randomBytes(32).toString("base64url");
-  const sessionKey = hashSessionId(sessionId);
-
-  sessions.set(sessionKey, {
-    user: {
-      id: user.id,
-      username: user.username
-    },
-    createdAt: Date.now(),
-    expiresAt: Date.now() + SESSION_TTL_MS
-  });
-
-  return {
-    sessionId,
-    expiresAt: Date.now() + SESSION_TTL_MS
-  };
-}
-
-export function getUserSession(sessionId) {
+function findActiveSession(sessionId) {
   if (
     typeof sessionId !== "string" ||
     !/^[A-Za-z0-9_-]{43}$/.test(sessionId)
@@ -74,10 +44,72 @@ export function getUserSession(sessionId) {
     return null;
   }
 
+  return session;
+}
+
+export function createUserSession(user, accessToken) {
+  if (
+    !user ||
+    !Number.isSafeInteger(user.id) ||
+    typeof user.username !== "string" ||
+    !user.username
+  ) {
+    throw new TypeError("Invalid user data");
+  }
+
+  if (
+    accessToken !== undefined &&
+    (
+      typeof accessToken !== "string" ||
+      !accessToken
+    )
+  ) {
+    throw new TypeError("Invalid GitHub access token");
+  }
+
+  cleanupExpiredSessions();
+
+  const sessionId = randomBytes(32).toString("base64url");
+  const sessionKey = hashSessionId(sessionId);
+  const now = Date.now();
+
+  sessions.set(sessionKey, {
+    user: {
+      id: user.id,
+      username: user.username
+    },
+    accessToken: accessToken ?? null,
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS
+  });
+
+  return {
+    sessionId,
+    expiresAt: now + SESSION_TTL_MS
+  };
+}
+
+export function getUserSession(sessionId) {
+  const session = findActiveSession(sessionId);
+
+  if (!session) {
+    return null;
+  }
+
   return {
     user: { ...session.user },
     expiresAt: session.expiresAt
   };
+}
+
+export function getUserAccessToken(sessionId) {
+  const session = findActiveSession(sessionId);
+
+  if (!session) {
+    return null;
+  }
+
+  return session.accessToken;
 }
 
 export function destroyUserSession(sessionId) {
