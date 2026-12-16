@@ -773,3 +773,59 @@ The Viewer now connects the Graph View Model to the Node Details panel. When a u
 Node data is passed through the Three.js object's `userData` property, allowing the node selection handler to access the associated note information. In the MVP implementation, note content is displayed as raw Markdown using `textContent`, preventing repository content from being interpreted as HTML.
 
 Deployment testing on GitHub Pages confirmed that the Viewer can retrieve repository data, build the 3D graph, and display the selected node's details successfully.
+
+## Backend Foundation
+
+### Purpose
+
+The Backend Foundation establishes the server-side architecture for ATP Rhizome. It acts as the coordination layer between the Frontend, GitHub Integration, and Core Engine.
+
+The architecture separates responsibilities to support future API expansion while keeping the server entry point simple.
+
+### Project Structure
+
+The backend is organized into three primary components:
+
+- **Server:** Responsible for starting the HTTP server and configuring the listening port.
+- **Application:** Composes and manages API routes.
+- **Routes:** Handle requests for individual API endpoints.
+
+The initial structure is:
+
+```text
+apps/server/
+└── src/
+    ├── server.js
+    ├── app.js
+    └── routes/
+        └── health.js
+```
+
+### HTTP API
+
+The backend provides a health check endpoint:
+
+`GET /api/health`
+
+Successful requests return HTTP 200 with JSON data describing the service status and service name.
+
+Unknown endpoints return HTTP 404 using a consistent JSON error structure.
+
+### Separation of Responsibilities
+
+Separating the server entry point, application composition, and route handlers reduces coupling between components.
+
+The application entry point can register additional routes without placing all request-handling logic inside `server.js`.
+
+### Future Development
+
+The Backend Foundation is intended to support the following components:
+
+- GitHub App Integration for authentication-related workflows and repository authorization.
+- Repository API for accessing repositories granted to the application.
+- Notes API for creating, retrieving, updating, and storing Notes.
+- Graph API for delivering Core-generated graph data to the Frontend.
+
+Sensitive credentials, including the GitHub App private key and access tokens, must remain on the backend and must not be exposed to the Frontend.
+
+At this stage, the architecture and initial implementation have been defined. Runtime testing and deployment remain pending.
