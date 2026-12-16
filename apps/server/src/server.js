@@ -1,45 +1,7 @@
 
-import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
-
-export function createApp() {
-  return createServer((req, res) => {
-    const url = new URL(
-      req.url ?? "/",
-      "http://localhost"
-    );
-
-    // Health Check
-    if (
-      req.method === "GET" &&
-      url.pathname === "/api/health"
-    ) {
-      res.writeHead(200, {
-        "Content-Type": "application/json; charset=utf-8"
-      });
-
-      res.end(JSON.stringify({
-        status: "ok",
-        service: "atp-rhizome-api"
-      }));
-
-      return;
-    }
-
-    // Unknown Route
-    res.writeHead(404, {
-      "Content-Type": "application/json; charset=utf-8"
-    });
-
-    res.end(JSON.stringify({
-      error: {
-        code: "NOT_FOUND",
-        message: "Route not found"
-      }
-    }));
-  });
-}
+import { createApp } from "./app.js";
 
 // Start server only when executed directly
 const isMain =
