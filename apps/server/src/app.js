@@ -1,6 +1,9 @@
 
 import { createServer } from "node:http";
 import { handleHealthRoute } from "./routes/health.js";
+import { createServer } from "node:http";
+import { handleHealthRoute } from "./routes/health.js";
+import { handleAuthRoutes } from "./routes/auth.js";
 
 export function createApp() {
   return createServer((req, res) => {
