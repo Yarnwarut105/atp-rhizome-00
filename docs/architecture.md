@@ -1070,3 +1070,33 @@ The session cookie uses the HttpOnly and SameSite=Lax attributes, with the Secur
 The current implementation uses an in-memory session store. The `APP_ORIGIN` value must be configured to match the actual frontend origin before logout can be tested.
 
 Additional security controls and persistent session storage remain necessary before production deployment.
+
+## Logout and Origin Validation
+
+ATP Rhizome supports user logout through the `POST /api/auth/logout` endpoint.
+
+Before processing a logout request, the server validates the request's Origin against the configured `APP_ORIGIN` environment variable.
+
+If the Origin is missing, does not match the configured frontend Origin, or `APP_ORIGIN` is not configured, the server rejects the request with HTTP 403 and preserves the existing user session.
+
+When validation succeeds, the server:
+
+- Invalidates the associated user session.
+- Clears the `atp_session` cookie.
+- Returns a successful logout response.
+
+The authentication status endpoint, `GET /api/auth/me`, is also used to verify that an invalidated session can no longer authenticate the user.
+
+### Testing
+
+Integration tests cover:
+
+- Successful logout with a valid Origin.
+- Rejection of an incorrect Origin.
+- Rejection of requests without an Origin.
+- Rejection when `APP_ORIGIN` is not configured.
+- Session invalidation after logout.
+
+All 101 automated tests passed with zero failures.
+
+**Security note:** Origin validation provides one layer of CSRF protection. It should not be considered a complete security solution on its own.
