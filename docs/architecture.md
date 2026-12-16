@@ -889,3 +889,17 @@ The cookie has a 10-minute lifetime and is restricted to the OAuth callback path
 This design separates HTTP route handling from authentication logic and prevents sensitive OAuth session values from being exposed to browser-side JavaScript.
 
 **Status:** Route structure prepared. Live redirect and callback testing remain pending until the backend deployment URL and GitHub callback URL are configured.
+
+### OAuth Callback Handling
+
+The backend defines an OAuth callback endpoint at `/api/github/auth/callback` to receive authorization responses from GitHub.
+
+Upon receiving a callback, the backend reads the session identifier from the HttpOnly cookie and retrieves the associated OAuth State and PKCE Code Verifier from the Session Store. Each session is consumed only once.
+
+The backend validates the State returned by GitHub against the value stored in the session before accepting the authorization code. Missing or expired sessions and mismatched State values cause the callback to be rejected.
+
+After successful callback validation, the session cookie is cleared and a validation status is returned. Exchanging the authorization code for a User Access Token remains a separate implementation step.
+
+### Implementation Status
+
+The login route and OAuth callback route have been prepared. Authorization code exchange, secure user access token storage, and live GitHub integration testing remain pending.
