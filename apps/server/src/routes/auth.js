@@ -1,3 +1,6 @@
+import {
+  getUserSession
+} from "../integrations/github/user-session-store.js";
 
 import {
   createGitHubAuthorizationRequest,
@@ -185,6 +188,29 @@ async function handleCallback(req, res) {
 
   return true;
 }
+function handleMe(req, res) {
+  const sessionId = getCookie(req, USER_COOKIE);
+  const session = getUserSession(sessionId);
+
+  if (!session) {
+    sendJson(res, 401, {
+      authenticated: false,
+      user: null
+    });
+
+    return true;
+  }
+
+  sendJson(res, 200, {
+    authenticated: true,
+    user: {
+      id: session.user.id,
+      username: session.user.username
+    }
+  });
+
+  return true;
+}
 
 export function handleAuthRoutes(req, res) {
   const url = new URL(
@@ -203,6 +229,9 @@ export function handleAuthRoutes(req, res) {
   if (url.pathname === CALLBACK_PATH) {
     return handleCallback(req, res);
   }
-
+  
+  if (url.pathname === "/api/auth/me") {
+  return handleMe(req, res);
+}
   return false;
 }
