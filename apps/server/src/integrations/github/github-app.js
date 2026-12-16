@@ -1,6 +1,16 @@
 
 const GITHUB_APP_URL = "https://github.com/apps";
 
+function readRequiredEnv(name) {
+  const value = process.env[name];
+
+  if (!value || !value.trim()) {
+    throw new Error(`Missing environment variable: ${name}`);
+  }
+
+  return value.trim();
+}
+
 export function getGitHubAppPublicConfig() {
   return {
     appId: process.env.GITHUB_APP_ID,
@@ -18,14 +28,21 @@ export function getGitHubAppPrivateConfig() {
   };
 }
 
-function readRequiredEnv(name) {
-  const value = process.env[name];
+export function getGitHubAppSigningConfig() {
+  const { clientId } = getGitHubAppPublicConfig();
 
-  if (!value || !value.trim()) {
-    throw new Error(`Missing environment variable: ${name}`);
+  if (!clientId) {
+    throw new Error("Missing GITHUB_CLIENT_ID");
   }
 
-  return value.trim();
+  const privateKey = readRequiredEnv(
+    "GITHUB_APP_PRIVATE_KEY"
+  ).replace(/\\n/g, "\n");
+
+  return {
+    clientId,
+    privateKey
+  };
 }
 
 export function buildInstallationUrl() {
@@ -54,4 +71,3 @@ export function getGitHubAppOAuthConfig() {
     clientSecret
   };
 }
-
