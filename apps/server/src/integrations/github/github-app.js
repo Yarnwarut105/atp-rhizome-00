@@ -37,3 +37,21 @@ export function buildInstallationUrl() {
 
   return `${GITHUB_APP_URL}/${encodeURIComponent(appSlug)}/installations/new`;
 }
+
+export function getGitHubAppOAuthConfig() {
+  const { clientId } = getGitHubAppPublicConfig();
+
+  if (!clientId) {
+    throw new Error("Missing GITHUB_CLIENT_ID");
+  }
+
+  const clientSecret = readRequiredEnv(
+    "GITHUB_CLIENT_SECRET"
+  );
+
+  return {
+    clientId,
+    clientSecret
+  };
+}
+
