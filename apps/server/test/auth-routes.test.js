@@ -258,6 +258,7 @@ test("verifies an accessible installation through the callback route", async () 
       const response = await fetch(
         `${baseUrl}/api/github/installation/callback?installation_id=12345&setup_action=install`,
         {
+          redirect: "manual",
           headers: {
             Cookie: `atp_session=${session.sessionId}`
           }
