@@ -193,3 +193,225 @@ test("rejects logout when APP_ORIGIN is not configured", async () => {
     );
   });
 });
+
+
+const originalFetch = globalThis.fetch;
+
+function mockGitHubApi(response) {
+  globalThis.fetch = async (url, options) => {
+    const requestUrl = new URL(url);
+
+    if (requestUrl.hostname === "api.github.com") {
+      assert.equal(
+        requestUrl.pathname,
+        "/user/installations"
+      );
+
+      assert.equal(
+        options.headers.Authorization,
+        "Bearer mock-access-token"
+      );
+
+      return {
+        ok: response.ok ?? true,
+        status: response.status ?? 200,
+        json: async () => response.body
+      };
+    }
+
+    return originalFetch(url, options);
+  };
+}
+
+function restoreFetch() {
+  globalThis.fetch = originalFetch;
+}
+
+test("verifies an accessible installation through the callback route", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const session = createUserSession(
+      {
+        id: 12345,
+        username: "test-user"
+      },
+      "mock-access-token"
+    );
+
+    mockGitHubApi({
+      body: {
+        total_count: 1,
+        installations: [
+          { id: 12345 }
+        ]
+      }
+    });
+
+    try {
+      const response = await fetch(
+        `${baseUrl}/api/github/installation/callback?installation_id=12345&setup_action=install`,
+        {
+          headers: {
+            Cookie: `atp_session=${session.sessionId}`
+          }
+        }
+      );
+
+      assert.equal(response.status, 200);
+
+      assert.deepEqual(await response.json(), {
+        status: "installation_verified",
+        installation: {
+          id: "12345",
+          setupAction: "install"
+        }
+      });
+    } finally {
+      restoreFetch();
+    }
+  });
+});
+
+test("rejects installation callback without a user session", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const response = await fetch(
+      `${baseUrl}/api/github/installation/callback?installation_id=12345&setup_action=install`
+    );
+
+    assert.equal(response.status, 401);
+
+    const body = await response.json();
+
+    assert.equal(
+      body.error.code,
+      "AUTHENTICATION_REQUIRED"
+    );
+  });
+});
+
+test("rejects installation callback when OAuth token is unavailable", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const session = createUserSession({
+      id: 12345,
+      username: "test-user"
+    });
+
+    const response = await fetch(
+      `${baseUrl}/api/github/installation/callback?installation_id=12345&setup_action=install`,
+      {
+        headers: {
+          Cookie: `atp_session=${session.sessionId}`
+        }
+      }
+    );
+
+    assert.equal(response.status, 401);
+
+    const body = await response.json();
+
+    assert.equal(
+      body.error.code,
+      "GITHUB_ACCESS_TOKEN_UNAVAILABLE"
+    );
+  });
+});
+
+test("rejects installation callback when user has no installation access", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const session = createUserSession(
+      {
+        id: 12345,
+        username: "test-user"
+      },
+      "mock-access-token"
+    );
+
+    mockGitHubApi({
+      body: {
+        total_count: 1,
+        installations: [
+          { id: 99999 }
+        ]
+      }
+    });
+
+    try {
+      const response = await fetch(
+        `${baseUrl}/api/github/installation/callback?installation_id=12345&setup_action=install`,
+        {
+          headers: {
+            Cookie: `atp_session=${session.sessionId}`
+          }
+        }
+      );
+
+      assert.equal(response.status, 403);
+
+      const body = await response.json();
+
+      assert.equal(
+        body.error.code,
+        "INSTALLATION_ACCESS_DENIED"
+      );
+    } finally {
+      restoreFetch();
+    }
+  });
+});
+
+test("handles GitHub API failure during installation verification", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const session = createUserSession(
+      {
+        id: 12345,
+        username: "test-user"
+      },
+      "mock-access-token"
+    );
+
+    mockGitHubApi({
+      ok: false,
+      status: 500,
+      body: {}
+    });
+
+    try {
+      const response = await fetch(
+        `${baseUrl}/api/github/installation/callback?installation_id=12345&setup_action=install`,
+        {
+          headers: {
+            Cookie: `atp_session=${session.sessionId}`
+          }
+        }
+      );
+
+      assert.equal(response.status, 502);
+
+      const body = await response.json();
+
+      assert.equal(
+        body.error.code,
+        "INSTALLATION_VERIFICATION_FAILED"
+      );
+    } finally {
+      restoreFetch();
+    }
+  });
+});
+
+test("rejects an invalid installation callback through the route", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const response = await fetch(
+      `${baseUrl}/api/github/installation/callback?installation_id=invalid&setup_action=install`
+    );
+
+    assert.equal(response.status, 400);
+
+    const body = await response.json();
+
+    assert.equal(
+      body.error.code,
+      "INVALID_INSTALLATION_CALLBACK"
+    );
+  });
+});
+
