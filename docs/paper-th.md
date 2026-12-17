@@ -198,3 +198,10 @@ Hub Aggregator อ่าน manifest ก่อนอ่าน Repository Tree �
 แยก Endpoint สำหรับตรวจสอบและยืนยันอย่างชัดเจน ได้แก่ `POST /api/repositories/onboard/inspect` ซึ่งเป็นการอ่านข้อมูลเท่านั้น และ `POST /api/repositories/onboard` ซึ่งเป็นการเขียนข้อมูลหลังได้รับคำยืนยันจากผู้ใช้ หากสร้าง Manifest สำเร็จแต่เพิ่ม Topic ไม่สำเร็จ ระบบจะแจ้งผลบางส่วนอย่างตรงไปตรงมา ไม่รายงานว่าการเข้าร่วมเสร็จสมบูรณ์
 
 การทำงานจริงต้องกำหนด GitHub App ให้มีสิทธิ์ Contents: write สำหรับสร้าง Manifest และ Administration: write สำหรับเพิ่ม Repository Topic โดยผู้ใช้ต้องอนุญาตสิทธิ์ของ GitHub App ตามขั้นตอนปกติ ชุดทดสอบ Mock ครอบคลุมการตรวจสอบ Repository การยืนยันก่อนเขียน Manifest การรักษา Topic เดิม และกรณีที่ไม่มีการยืนยัน ส่วนการทดสอบกับ GitHub App ที่ตั้งค่าจริงและการตรวจสอบการทำงานบน Browser ยังเป็นขั้นตอนที่ต้องดำเนินการ
+
+
+## การนำเข้า Public Repository โดยผู้ใช้เป็นผู้เลือก
+
+แนวทางของ MVP กำหนดให้ผู้ใช้เป็นผู้ระบุ Public Repository ที่ต้องการนำเข้าด้วยตนเอง ATP Rhizome จะอ่านข้อมูลจาก GitHub เพื่อนำมาสร้างความสัมพันธ์และแสดงผลเป็น 3D Topology โดยไม่ย้ายหรือแก้ไขไฟล์ต้นฉบับใน Repository
+
+ขั้นแรกเพิ่มตัวแยกข้อมูล Repository ใน `packages/core/parse-github-repository-input.js` เพื่อรองรับทั้ง URL รูปแบบ HTTPS ของ GitHub และข้อความย่อรูปแบบ `owner/repository` ตัวแยกข้อมูลจะปฏิเสธ URL จาก Host อื่น เส้นทางย่อยภายใน Repository ข้อมูลว่าง และ URL สำหรับ Clone ที่ลงท้ายด้วย `.git` ขั้นตอนนี้ยังไม่เรียก GitHub API และไม่เปลี่ยนแปลง Repository ต้นทาง ส่วนการอ่านข้อมูล การเพิ่มส่วนติดต่อสำหรับนำเข้า และการรวมกราฟจากหลาย Repository จะพัฒนาในขั้นถัดไป
