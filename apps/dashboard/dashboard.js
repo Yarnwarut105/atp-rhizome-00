@@ -37,7 +37,7 @@ function showDashboard(user) {
   signedOut.hidden = true;
   dashboard.hidden = false;
   document.querySelector("#profile-name").textContent = user.name || user.username;
-  document.querySelector("#profile-handle").textContent = `@\u200b${user.username}`;
+  document.querySelector("#profile-handle").textContent = `@${user.username}`;
 }
 
 function renderRepositories(repositories) {
