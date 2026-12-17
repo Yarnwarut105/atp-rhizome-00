@@ -20,18 +20,35 @@
       <h1>ATP Rhizome</h1>
       <p>Explore connections between public Notes</p>
     </header>
+
+    <form id="repository-import">
+      <label for="repository-url">GitHub Public Repository URL</label>
+      <div class="import-controls">
+        <input
+          id="repository-url"
+          name="repositoryUrl"
+          type="url"
+          placeholder="https://github.com/owner/repository"
+          autocomplete="url"
+          required
+        />
+        <button id="import-button" type="submit">Import Repository</button>
+      </div>
+      <p>Enter a public GitHub repository to read its Markdown Notes.</p>
+    </form>
+
     <section id="graph-container">
       <div id="graph"></div>
       <aside id="node-details">
         <h2>Note Details</h2>
-        <p id="node-title">Select a node to read its Note.</p>
+        <p id="node-title">Import a repository, then select a node.</p>
         <pre id="node-metadata"></pre>
         <pre id="node-body"></pre>
         <h3>Connected Notes</h3>
         <div id="node-links"></div>
       </aside>
     </section>
-    <p id="viewer-status">Preparing graph viewer…</p>
+    <p id="viewer-status" role="status" aria-live="polite">Waiting for a public repository URL.</p>
   </main>
   <script type="module" src="./viewer.js"></script>
 </body>
