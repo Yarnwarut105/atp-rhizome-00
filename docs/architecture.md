@@ -42,7 +42,7 @@ The backend is required for GitHub authentication, secure sessions, repository p
 - Refreshes expiring GitHub user access tokens and invalidates sessions on logout or revocation.
 - Validates ownership and repository identity on every Note operation; a client must not be able to request writes to an arbitrary repository.
 
-The current in-memory session Maps are suitable only for local development and tests. A deployed service needs a durable, protected session store and encrypted token storage, plus HTTPS, CSRF protection, rate limits, and secure cookie settings.
+The current in-memory session Maps are suitable only for local development and tests. A deployed service needs a durable, protected session store and encrypted token storage, plus HTTPS, CSRF protection, rate limits, and secure cookie settings. The repository provisioning endpoint is implemented at `POST /api/repositories`; it validates the signed-in session and verified App installation, creates a public repository from the fixed official template, and attempts to add the discovery topic. Its GitHub API behavior is covered by mocked tests, but it has not been exercised against a configured live GitHub App.
 
 ### GitHub App authorization
 
@@ -120,9 +120,9 @@ The Hub publishes metadata and link structure, not Note bodies. Participants are
 | `scripts/build-graph.js` | Discover repositories and build metadata-only graph | Implemented; workflow previously verified with an empty discovery result |
 | `.github/workflows/build-graph.yml` | Scheduled/manual graph generation | Implemented |
 | `apps/viewer/` | Public 3D graph and lazy Note loading | Prototype; browser verification pending |
-| `apps/server/` | GitHub App authentication and session routes | Partial prototype; in-memory sessions are not production-ready |
-| Repository provisioning | Create a participant repository from the template | Planned |
-| Topic setup | Add the discovery topic automatically | Planned |
+| `apps/server/` | GitHub App authentication, session routes, and repository provisioning API | Partial prototype; in-memory sessions are not production-ready |
+| `POST /api/repositories` | Create a public participant repository from the template and configure its discovery topic | Implemented with mocked GitHub API tests; live GitHub App permissions and deployment are not verified |
+| Topic setup | Add the discovery topic automatically | Implemented in the provisioning route; requires the GitHub App's Administration write permission |
 | Web Note editor | Create and update Notes through the backend | Planned |
 | Durable session storage | Persist sessions and protect expiring tokens | Required before deployment |
 
