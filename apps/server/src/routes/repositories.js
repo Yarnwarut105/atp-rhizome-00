@@ -12,10 +12,16 @@ const ONBOARD_CONFIRM_PATH = "/api/repositories/onboard";
 
 function isSafeNoteDirectory(path) {
   if (typeof path !== "string" || !path.trim()) return false;
-  const value = path.trim().replace(/\\/$/, "");
+  const trimmed = path.trim();
+  const value = trimmed.endsWith("/") ? trimmed.slice(0, -1) : trimmed;
   const parts = value.split("/");
-  return !value.startsWith("/") && !value.includes("\\\\") && !/[\\r\\n\\t]/.test(value) &&
+  const hasControlOrBackslash = [...value].some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 92);
+  return !value.startsWith("/") && !hasControlOrBackslash &&
     parts.every(part => part && part !== "." && part !== ".." && part.toLowerCase() !== ".git" && /^[A-Za-z0-9._ -]+$/.test(part)) &&
+    value.toLowerCase() !== ".atp-rhizome.yml";
+}
+
+async function getOwnedPublicRepository(accessToken, username, name) {
     value.toLowerCase() !== ".atp-rhizome.yml";
 }
 
@@ -131,7 +137,7 @@ async function handleConfirmOnboarding(req, res) {
       }
     }
 
-    const normalized = paths.map(path => path.trim().replace(/\\/$/, ""));
+    const normalized = paths.map(path => path.trim().endsWith("/") ? path.trim().slice(0, -1) : path.trim());
     const sorted = [...normalized].sort();
     for (let i = 0; i < sorted.length; i += 1) {
       if (sorted.some((other, j) => j !== i && other.startsWith(sorted[i] + "/"))) {
