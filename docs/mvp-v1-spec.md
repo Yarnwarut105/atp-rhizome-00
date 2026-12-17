@@ -97,7 +97,7 @@ note_paths:
 
 The aggregator scans Markdown files only within the declared `note_paths`. The template repository may use `notes/` as its default directory, but this is a convention rather than a requirement for every participant.
 
-The manifest format and validation must be implemented before relying on flexible directory discovery. Until then, the current aggregator's fixed directory behavior remains the implementation, not this future contract.
+The Aggregator now parses this manifest and scans only Markdown files inside the declared directories. The supported manifest subset requires `version: 1` and a non-empty block-list `note_paths`. Missing or invalid manifests cause that repository to be skipped with a build-log warning; the Aggregator does not silently fall back to `notes/`.
 
 Joining an existing repository should be a deliberate opt-in flow:
 1. The member selects a repository they own.
@@ -195,3 +195,12 @@ The public graph contract uses schema version 2:
 - `edges[].target` is the target Note UUID when the target source URL matches a discovered Note; otherwise it is `null` and the original `targetUrl` is retained.
 
 The Aggregator resolves Markdown GitHub links using the target repository/path source reference, then stores UUIDs in graph edges. Moving a file while preserving its frontmatter UUID changes only the source reference, not the Node identity. The Graph View Model passes the source reference and navigation URLs through to the Viewer.
+
+
+## Repository manifest implementation
+
+The Hub Aggregator reads `.atp-rhizome.yml` from the repository root before retrieving Note files. The MVP parser supports the documented `version: 1` and block-list `note_paths` structure; it is intentionally not a general-purpose YAML parser.
+
+Each path must be repository-relative and must not contain absolute paths, backslashes, empty segments, `.`, `..`, or a `.git` segment. Duplicate and nested/overlapping paths are rejected to prevent ambiguous or duplicate scanning. Only Markdown files whose paths are beneath a declared directory are retrieved; directory matching uses a slash boundary, so `notes-extra/` does not match `notes/`.
+
+A repository with a missing or invalid manifest is skipped and reported in the workflow log. There is no implicit fixed-`notes/` fallback. The official template declares `notes/` in its root manifest. Invalid individual Note files continue to be reported and skipped by the graph builder without stopping the full graph build.
