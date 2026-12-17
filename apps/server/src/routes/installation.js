@@ -104,13 +104,11 @@ async function handleInstallationCallback(req, res) {
     }
 
     setUserInstallationId(sessionId, callback.installationId);
-    sendJson(res, 200, {
-      status: "installation_verified",
-      installation: {
-        id: callback.installationId,
-        setupAction: callback.setupAction
-      }
+    res.writeHead(303, {
+      Location: "/dashboard/index.html",
+      "Cache-Control": "no-store"
     });
+    res.end();
   } catch {
     sendJson(res, 502, {
       error: {
