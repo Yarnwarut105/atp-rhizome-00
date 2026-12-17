@@ -72,10 +72,14 @@ test("imports public Markdown files and resolves links into graph edges", async 
   assert.equal(result.repository, "reader/notes");
   assert.equal(result.branch, "main");
   assert.equal(result.graph.nodes.length, 2);
-  assert.equal(result.graph.edges.length, 1);
-  assert.equal(result.graph.edges[0].resolved, true);
+  assert.equal(result.graph.edges.length, 2);
+  assert.equal(result.graph.edges.every(edge => edge.resolved), true);
   assert.equal(
     result.graph.edges[0].target,
+    "reader/notes:notes/second.md"
+  );
+  assert.equal(
+    result.graph.edges[1].target,
     "reader/notes:notes/second.md"
   );
   assert.equal(result.graph.nodes[0].body.includes("A connection"), true);
