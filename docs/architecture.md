@@ -60,7 +60,7 @@ The Administration permission is broader than the other requested capabilities. 
 - A participant may join with multiple public repositories; each repository may contain multiple Notes.
 - Participants may create a repository from the ATP Rhizome template or bring an existing repository they own.
 - The template uses `notes/` by default. Existing repositories may declare one or more Note directories in a root-level `.atp-rhizome.yml` manifest.
-- The aggregator scans Markdown files only in the declared Note directories. Manifest-based directory discovery is a new MVP v1 requirement and is not yet implemented; the current aggregator still uses its existing fixed directory behavior.
+- The root `.atp-rhizome.yml` manifest declares one or more Note directories. The Aggregator reads only Markdown files beneath those paths; repositories with a missing or invalid manifest are skipped with a warning rather than silently falling back to `notes/`.
 - Each Note is a Markdown file with standardized frontmatter: stable UUID `id`, `title`, `author`, `type`, and creation `date`; optional `plateau[]`, flexible `pages[]`, `links[]`, and publication `status`. The Markdown body remains free-form.
 - Supported Note types are `interpretation`, `question`, `argument`, `connection`, and `quotation`.
 - Repository owner/name and file path are source-location metadata, not the permanent Note ID. Moving or editing a Note preserves its UUID; deleting and recreating it creates a new identity.
@@ -72,7 +72,7 @@ The Administration permission is broader than the other requested capabilities. 
 
 ### Hub Aggregator
 
-GitHub Actions discovers public repositories with the `atp-rhizome` topic, reads Markdown files from the Note directories declared by each repository's `.atp-rhizome.yml` manifest, extracts metadata and direct Note links, and generates `apps/viewer/graph-data.json`. Manifest parsing and configurable directory discovery are planned requirements; the current aggregator still uses a fixed directory.
+GitHub Actions discovers public repositories with the `atp-rhizome` topic, fetches each repository's root `.atp-rhizome.yml`, validates its declared `note_paths`, reads Markdown files only beneath those directories, extracts metadata and direct Note links, and generates `apps/viewer/graph-data.json`. Missing or invalid manifests exclude that repository from the current build and produce a warning.
 
 The graph contains metadata and link structure only. It must not contain full Note bodies.
 
@@ -219,3 +219,10 @@ The public graph contract has been migrated to schema version 2. Each Node's `id
 Markdown links are still authored as ordinary GitHub file URLs. During graph generation, the Aggregator canonicalizes each URL into a repository/path source key and resolves that key against the discovered Node set. The resulting Edge uses UUID values for both `source` and resolved `target`; unresolved targets retain their original URL and a null target. Duplicate UUID Notes are excluded after the first valid occurrence, and links originating from excluded duplicate records are not emitted.
 
 The Graph View Model now preserves each Node's source reference and navigation URLs for the Viewer. Moving a Note to another path while retaining its UUID therefore changes its source reference but not its graph identity.
+
+
+## Manifest-driven Note discovery
+
+`packages/core/parse-manifest.js` parses the MVP manifest subset: `version: 1` and a non-empty block list of `note_paths`. It rejects unsupported keys, duplicate entries, overlapping directories, absolute paths, traversal segments, backslashes, and `.git` paths. `isPathWithinNoteDirectories` uses a directory-boundary check rather than a raw string prefix.
+
+`scripts/build-graph.js` retrieves the root manifest before scanning the repository tree. A missing manifest (HTTP 404) or invalid manifest is logged and causes that repository to be skipped; there is no implicit `notes/` fallback. The official template now includes a manifest declaring its default `notes/` directory. Dedicated tests cover parsing, multiple directories, CRLF, quoted paths, unsafe paths, overlap, and directory-boundary matching.
