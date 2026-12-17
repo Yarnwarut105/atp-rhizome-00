@@ -20,7 +20,7 @@ async function api(path, options = {}) {
   try { body = await response.json(); } catch { /* handled below */ }
 
   if (!response.ok) {
-    const error = new Error(body?.error?.message || "เกิดข้อผิดพลาดในการเชื่อมต่อ");
+    const error = new Error(body?.error?.message || "Connection error");
     error.status = response.status;
     error.code = body?.error?.code;
     throw error;
@@ -45,7 +45,7 @@ function renderRepositories(repositories) {
   if (!repositories.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "ยังไม่พบพื้นที่ ATP Rhizome ของคุณ เริ่มต้นได้ด้วยการสร้าง Repository ใหม่ด้านล่าง หรือเพิ่ม Topic atp-rhizome ให้ Repository สาธารณะที่มีอยู่แล้ว";
+    empty.textContent = "No ATP Rhizome spaces yet. Create a repository below, or add the atp-rhizome topic to a public one.";
     repositoryList.append(empty);
     return;
   }
@@ -56,19 +56,19 @@ function renderRepositories(repositories) {
     const title = document.createElement("h3");
     title.textContent = repository.name;
     const description = document.createElement("p");
-    description.textContent = repository.description || "พื้นที่ Notes ของคุณบน ATP Rhizome";
+    description.textContent = repository.description || "Your Notes space on ATP Rhizome";
     const link = document.createElement("a");
     link.href = repository.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = "เปิด Repository บน GitHub ↗";
+    link.textContent = "Open repository on GitHub ↗";
     card.append(title, description, link);
     repositoryList.append(card);
   }
 }
 
 async function loadRepositories() {
-  repositoryList.textContent = "กำลังโหลด Repository…";
+  repositoryList.textContent = "Loading repositories…";
   const data = await api("/api/repositories");
   renderRepositories(data.repositories || []);
 }
@@ -118,7 +118,7 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
 document.querySelector("#refresh-button").addEventListener("click", async () => {
   try {
     await loadRepositories();
-    pageStatus.textContent = "อัปเดตรายการแล้ว";
+    pageStatus.textContent = "List updated";
   } catch (error) {
     pageStatus.textContent = error.message;
   }
@@ -130,7 +130,7 @@ form.addEventListener("submit", async event => {
   formMessage.className = "form-message";
   const name = document.querySelector("#repository-name").value.trim();
   createButton.disabled = true;
-  createButton.textContent = "กำลังสร้าง…";
+  createButton.textContent = "Creating…";
 
   try {
     const result = await api("/api/repositories", {
@@ -139,8 +139,8 @@ form.addEventListener("submit", async event => {
     });
     form.reset();
     formMessage.textContent = result.topicConfigured
-      ? "สร้างพื้นที่สำเร็จแล้ว กำลังโหลดรายการใหม่…"
-      : "สร้าง Repository แล้ว แต่ตั้งค่า Topic ไม่สำเร็จ คุณสามารถเพิ่ม atp-rhizome ในหน้า Settings ของ Repository ได้";
+      ? "Space created. Reloading…"
+      : "Repository created, but the topic was not set. Add atp-rhizome in the repository settings.";
     formMessage.classList.add(result.topicConfigured ? "success" : "error");
     await loadRepositories();
     if (result.repository?.url) {
@@ -148,7 +148,7 @@ form.addEventListener("submit", async event => {
       link.href = result.repository.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = "เปิด Repository";
+      link.textContent = "Open repository";
       formMessage.append(" ", link);
     }
   } catch (error) {
@@ -156,7 +156,7 @@ form.addEventListener("submit", async event => {
     formMessage.classList.add("error");
   } finally {
     createButton.disabled = false;
-    createButton.textContent = "สร้างพื้นที่";
+    createButton.textContent = "Create";
   }
 });
 
@@ -181,7 +181,7 @@ onboardInspectForm.addEventListener("submit", async event => {
   inspectedRepository = null;
   setOnboardMessage("");
   inspectButton.disabled = true;
-  inspectButton.textContent = "กำลังตรวจสอบ…";
+  inspectButton.textContent = "Inspecting…";
   const name = document.querySelector("#onboard-repository-name").value.trim();
   try {
     const result = await api("/api/repositories/onboard/inspect", {
@@ -190,10 +190,10 @@ onboardInspectForm.addEventListener("submit", async event => {
     });
     inspectedRepository = result.repository;
     document.querySelector("#onboard-repository-title").textContent =
-      result.repository.fullName + " — เลือกโฟลเดอร์ Note";
+      result.repository.fullName + " — choose Note folders";
     onboardDirectoryList.replaceChildren();
     if (!result.directories.length) {
-      setOnboardMessage("ไม่พบโฟลเดอร์ที่มีไฟล์ Markdown จึงยังเข้าร่วมไม่ได้", "error");
+      setOnboardMessage("No folders with Markdown files, so this repository cannot join yet.", "error");
       return;
     }
     for (const directory of result.directories) {
@@ -213,12 +213,12 @@ onboardInspectForm.addEventListener("submit", async event => {
     confirmOnboardCheckbox.checked = false;
     confirmOnboardButton.disabled = true;
     onboardReview.hidden = false;
-    setOnboardMessage("ตรวจพบโฟลเดอร์แล้ว โปรดเลือกและตรวจสอบก่อนยืนยัน");
+    setOnboardMessage("Folders found. Select and review them before confirming.");
   } catch (error) {
     setOnboardMessage(error.message, "error");
   } finally {
     inspectButton.disabled = false;
-    inspectButton.textContent = "ตรวจสอบ";
+    inspectButton.textContent = "Inspect";
   }
 });
 
@@ -234,8 +234,8 @@ confirmOnboardButton.addEventListener("click", async () => {
   const notePaths = [...onboardDirectoryList.querySelectorAll("input:checked")]
     .map(input => input.value);
   confirmOnboardButton.disabled = true;
-  confirmOnboardButton.textContent = "กำลังบันทึก…";
-  setOnboardMessage("กำลังสร้าง Manifest และตั้งค่า Topic…");
+  confirmOnboardButton.textContent = "Saving…";
+  setOnboardMessage("Creating the manifest and setting the topic…");
   try {
     const result = await api("/api/repositories/onboard", {
       method: "POST",
@@ -246,9 +246,9 @@ confirmOnboardButton.addEventListener("click", async () => {
       })
     });
     if (result.topicConfigured) {
-      setOnboardMessage("เพิ่ม Repository เข้าร่วมสำเร็จแล้ว ระบบจะนำ Notes ไปแสดงใน Graph เมื่อ Aggregator ทำงานรอบถัดไป", "success");
+      setOnboardMessage("Repository added. Notes appear in the graph after the next aggregator run.", "success");
     } else {
-      setOnboardMessage(result.warning || "สร้าง Manifest แล้ว แต่ยังเพิ่ม Topic ไม่สำเร็จ กรุณาเพิ่ม atp-rhizome ใน GitHub Repository Settings", "error");
+      setOnboardMessage(result.warning || "Manifest created, but the topic was not set. Add atp-rhizome in the repository settings.", "error");
     }
     onboardReview.hidden = true;
     onboardInspectForm.reset();
@@ -258,7 +258,7 @@ confirmOnboardButton.addEventListener("click", async () => {
     setOnboardMessage(error.message, "error");
     confirmOnboardButton.disabled = false;
   } finally {
-    confirmOnboardButton.textContent = "ยืนยันเข้าร่วม ATP Rhizome";
+    confirmOnboardButton.textContent = "Join ATP Rhizome";
   }
 });
 

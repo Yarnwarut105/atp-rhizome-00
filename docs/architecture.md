@@ -79,7 +79,7 @@ The graph contains metadata and link structure only. It must not contain full No
 
 ### Static Graph Viewer
 
-GitHub Pages serves the public Viewer and graph JSON. The Viewer uses the deterministic 3D sphere layout currently implemented. Force-directed layout and advanced graph physics remain deferred. Selecting a node fetches the corresponding public Markdown file.
+GitHub Pages serves the public Viewer and graph JSON. The Viewer loads `graph-data.json` on open, groups Notes around plateau hubs, and uses a small deterministic force-directed layout computed once. Animated graph physics remain deferred. Selecting a node fetches the corresponding public Markdown file.
 
 ## Public graph data contract
 
@@ -110,7 +110,7 @@ The editor should help users insert valid Note links, but saved content remains 
 - Retrieve Markdown files in small concurrent batches.
 - Cache the static graph through GitHub Pages/CDN.
 - Limit discovery to repositories explicitly participating through the topic.
-- Keep GitHub API operations on the backend and handle rate limits and token expiry.
+- Keep GitHub App operations on the backend and handle rate limits and token expiry. The interim web editor (`apps/editor/`) is the exception: it calls GitHub from the browser with a participant's fine-grained token held in memory only.
 
 ## Copyright and content boundary
 

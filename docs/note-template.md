@@ -1,18 +1,29 @@
 # ATP Rhizome Note Template
 
+Copy only the block below into a new `.md` file inside your `notes/` directory. The first line of the file must be `---`.
+
+```markdown
 ---
-title: Your note title
-author: Your GitHub username
-type: note
-status: published
+id: "REPLACE-WITH-A-NEW-UUID"
+title: "Your note title"
+author: "your-github-username"
+type: "interpretation"
+date: "YYYY-MM-DD"
+plateau:
+  - "Rhizome"
+pages:
+  - "21-25"
+status: "draft"
 ---
 
 Write your own interpretation, question, argument, or connection here.
 
 ## Connections
 
-Link to another public Note using its GitHub URL:
-
 [Another Note](https://github.com/OWNER/REPOSITORY/blob/main/notes/NOTE.md)
+```
 
-Use `status: draft` in the frontmatter while the Note is not ready to appear in the public graph.
+- `id`: generate a new UUID for every Note (for example with `uuidgen`) and never change it.
+- `type`: `interpretation`, `question`, `argument`, `connection`, or `quotation`.
+- `plateau`: Notes that share a plateau are grouped together in the graph.
+- `status`: change to `published` when ready. A `draft` is hidden from the graph but is still public on GitHub.

@@ -95,7 +95,13 @@ function makeGraph(records) {
   const pendingEdges = [];
 
   for (const record of records) {
-    const parsed = parseNote(record.markdown);
+    let parsed;
+    try {
+      parsed = parseNote(record.markdown);
+    } catch {
+      continue; // one broken file must not abort the whole import
+    }
+    if (String(parsed.metadata.status ?? "").toLowerCase() === "draft") continue;
     const id = repositoryNoteKey(record.owner, record.repository, record.path);
     const encodedBranch = encodeURIComponent(record.branch);
     const encodedFilePath = encodePath(record.path);
@@ -122,7 +128,18 @@ function makeGraph(records) {
         record.repository + "/" + encodedBranch + "/" + encodedFilePath
     });
 
-    for (const link of extractMarkdownLinks(parsed.body, record)) {
+    const declared = (Array.isArray(parsed.metadata.links) ? parsed.metadata.links : [])
+      .flatMap(value => {
+        const resolved = typeof value === "string" ? resolveMarkdownTarget(value, record) : null;
+        return resolved ? [resolved] : [];
+      });
+    const bodyLinks = extractMarkdownLinks(parsed.body, record);
+    const inBody = new Set(bodyLinks.map(link => link.targetKey));
+    const extra = new Map(declared
+      .filter(link => !inBody.has(link.targetKey))
+      .map(link => [link.targetKey, link]));
+
+    for (const link of [...bodyLinks, ...extra.values()]) {
       pendingEdges.push({
         source: id,
         targetKey: link.targetKey,

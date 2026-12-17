@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- This page handles a GitHub token: no third-party scripts, and requests go to GitHub only. -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="no-referrer" />
+  <title>ATP Rhizome — Write a Note</title>
+  <link rel="stylesheet" href="../wireframe.css" />
+</head>
+<body>
+  <header>
+    <h1>Write a Note</h1>
+    <a href="../viewer/index.html">Back to the graph</a>
+  </header>
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <main>
+    <section>
+      <h2>1. Connect your repository</h2>
+      <form id="connect">
+        <label>Repository (public)
+          <input id="repository" placeholder="username/repository" required />
+        </label>
+        <label>GitHub token
+          <input id="token" type="password" autocomplete="off" required />
+        </label>
+        <button>Connect</button>
+      </form>
+      <details>
+        <summary>How to create a token (one time)</summary>
+        <ol>
+          <li>Open the <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained token page</a></li>
+          <li>Repository access: <b>Only select repositories</b>, then pick your Notes repository only</li>
+          <li>Permissions: <b>Contents → Read and write</b> only, with an expiry date</li>
+          <li>Copy the token into the field above</li>
+        </ol>
+        <p>A token works like a password. This page does not save it, so paste it again after closing or refreshing. Keep it in a password manager and do not share it.</p>
+      </details>
+    </section>
+
+    <section id="workspace" hidden>
+      <h2>2. Choose a Note</h2>
+      <div class="row">
+        <select id="note-select" aria-label="Your Notes"></select>
+      </div>
+
+      <h2>3. Write</h2>
+      <form id="editor">
+        <label>Title <input id="title" required /></label>
+        <label>Type
+          <select id="type">
+            <option value="interpretation">Interpretation — I understand this as…</option>
+            <option value="question">Question — I wonder…</option>
+            <option value="argument">Argument — I disagree because…</option>
+            <option value="connection">Connection — this relates to…</option>
+            <option value="quotation">Quotation — a line that struck me</option>
+          </select>
+        </label>
+        <label>Plateau / topic (comma separated) <input id="plateau" list="plateaus" /></label>
+        <datalist id="plateaus"></datalist>
+        <label>Pages (comma separated) <input id="pages" /></label>
+        <label>Body <textarea id="body" rows="10" required></textarea></label>
+
+        <fieldset>
+          <legend>Relationships with other Notes</legend>
+          <ul>
+            <li><b>Link</b> (solid dark line): you connect this Note to another, to reply, disagree, or build on it. Say how they relate.</li>
+            <li><b>Same plateau</b> (light line to a diamond): same topic, grouped automatically from the Plateau field.</li>
+          </ul>
+          <div class="row">
+            <select id="link-target" aria-label="Note to link"></select>
+            <button type="button" id="add-link">Add link</button>
+          </div>
+          <div id="connections"></div>
+          <p>Edit or remove existing links in the Body field.</p>
+        </fieldset>
+
+        <label class="check"><input id="draft" type="checkbox" /> Save as draft (hidden from the graph, still visible to others on GitHub)</label>
+        <div class="row">
+          <button id="save">Save</button>
+          <button type="button" id="delete" hidden>Delete this Note</button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="./editor.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ on:
       - "scripts/build-graph.js"
       - "packages/core/parse.js"
       - "packages/core/parse-manifest.js"
+      - "packages/core/validate-note.js"
       - ".github/workflows/build-graph.yml"
       - "hub/**"
 
