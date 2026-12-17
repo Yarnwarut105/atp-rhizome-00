@@ -22,7 +22,7 @@ You do not need to know Git or GitHub to participate. ATP Rhizome provides the r
 
 ## Current development status
 
-The parser, graph builder, graph data pipeline, and 3D Viewer prototype already exist. GitHub App authentication and backend session code are partial prototypes. Automatic repository creation, secure durable sessions, automatic topic setup, and the website Note editor are planned next.
+The parser, graph builder, graph data pipeline, and 3D Viewer prototype already exist. The backend now includes a tested (mocked GitHub API) endpoint for creating a public personal repository from the template and configuring its discovery topic. GitHub App authentication is still a partial prototype; live App configuration, durable secure sessions, token refresh, frontend integration, and the website Note editor remain to be completed.
 
 ## Project documents
 
