@@ -113,9 +113,9 @@ Hub เผยแพร่เฉพาะข้อมูลกำกับแล�
 
 ## สถานะการพัฒนา
 
-ระบบ Parser, Graph Builder, Graph View Model, Hub Aggregator และ Viewer ต้นแบบมีการพัฒนาไว้แล้ว ส่วน Backend มีโค้ดต้นแบบสำหรับ GitHub App Authentication และ Session รวมถึง Endpoint `POST /api/repositories` สำหรับสร้าง Public Repository จาก Template และตั้งค่า Topic โดยอัตโนมัติ การทำงานกับ GitHub API ของ Endpoint นี้ผ่านการทดสอบด้วย Mock แล้ว แต่ยังไม่ได้ทดสอบกับ GitHub App ที่ตั้งค่าจริง
+ระบบ Parser, Graph Builder, Graph View Model, Hub Aggregator และ Viewer ต้นแบบมีการพัฒนาไว้แล้ว ส่วน Backend มีโค้ดต้นแบบสำหรับ GitHub App Authentication และ Session รวมถึง Endpoint `GET /api/repositories` สำหรับแสดง Public Repository ของสมาชิกที่ติด Topic `atp-rhizome` และ Endpoint `POST /api/repositories` สำหรับสร้าง Public Repository จาก Template และตั้งค่า Topic โดยอัตโนมัติ ทั้งสอง Endpoint ผ่านการทดสอบด้วย Mock แล้ว แต่ยังไม่ได้ทดสอบกับ GitHub App ที่ตั้งค่าจริง
 
-Session Store ปัจจุบันยังเป็น In-memory จึงไม่เหมาะสำหรับระบบใช้งานจริง งานที่ต้องพัฒนาต่อ ได้แก่ การจัดเก็บ Session และ Token อย่างปลอดภัย การรองรับการหมดอายุและต่ออายุ Token การเชื่อมต่อ Frontend กับ Backend และ Web Editor สำหรับสร้างหรือแก้ไข Note ผ่านเว็บไซต์
+มีการสร้าง Frontend ต้นแบบของหน้า My Rhizome ใน `apps/dashboard/` ซึ่งแสดงสถานะการเข้าสู่ระบบ รายการ Repository ปุ่มสร้างพื้นที่ใหม่ และการออกจากระบบ รวมถึงเชื่อมเส้นทาง OAuth และ GitHub App Setup ให้กลับมายังหน้า Dashboard อย่างไรก็ตาม ยังต้องตั้งค่าและทดสอบ GitHub App จริง จัดเตรียมการ Deploy ให้ Frontend และ Backend ทำงานบน Origin ที่สอดคล้องกัน และเปลี่ยน Session Store จาก In-memory ก่อนเปิดให้ใช้งานจริง ส่วน Web Note Editor ยังเป็นงานที่ต้องพัฒนาต่อ
 
 ## สรุป
 
