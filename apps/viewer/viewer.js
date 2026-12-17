@@ -7,6 +7,8 @@ const status = document.getElementById("viewer-status");
 const nodeTitle = document.getElementById("node-title");
 const nodeMetadata = document.getElementById("node-metadata");
 const nodeBody = document.getElementById("node-body");
+const nodeLinks = document.getElementById("node-links");
+let graphEdges = [];
 const nodeObjects = new Map();
 let scene, camera, renderer, controls;
 
@@ -55,6 +57,20 @@ async function showNode(node) {
   nodeTitle.textContent = node.label;
   nodeMetadata.textContent = JSON.stringify(node.metadata, null, 2);
   nodeBody.textContent = "Loading Note…";
+  nodeLinks.replaceChildren();
+  const outgoing = graphEdges.filter(edge => edge.source === node.id);
+  if (outgoing.length === 0) {
+    nodeLinks.textContent = "No outgoing links.";
+  } else {
+    for (const edge of outgoing) {
+      const link = document.createElement("a");
+      link.href = edge.targetUrl;
+      link.textContent = edge.targetTitle;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      nodeLinks.appendChild(link);
+    }
+  }
 
   if (!node.rawUrl) {
     nodeBody.textContent = "Note content is not available.";
@@ -106,6 +122,7 @@ async function startViewer() {
     const response = await fetch("./graph-data.json", { cache: "no-cache" });
     if (!response.ok) throw new Error("Graph data request failed: " + response.status);
     const graph = createGraphViewModel(await response.json());
+    graphEdges = graph.edges;
     initializeScene();
     renderNodes(graph);
     renderEdges(graph);
@@ -119,7 +136,7 @@ async function startViewer() {
   }
 }
 
-if (!container || !status || !nodeTitle || !nodeMetadata || !nodeBody) {
+if (!container || !status || !nodeTitle || !nodeMetadata || !nodeBody || !nodeLinks) {
   throw new Error("Viewer HTML is missing a required element");
 }
 startViewer();
