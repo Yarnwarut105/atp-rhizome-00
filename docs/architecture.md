@@ -201,3 +201,12 @@ Parser tests cover scalar metadata, block and inline lists, empty lists, quoted 
 Cross-Note identity is checked separately with `validateUniqueNoteIds(parsedNotes)`. It reports duplicate UUIDs and both the current and first-seen array positions. UUID comparison is case-insensitive. This separation matters because an individual Note can have a well-formed UUID while still colliding with another Note in the discovered collection.
 
 The validator is currently a standalone core module with dedicated tests. It has not yet been wired into the Hub Aggregator's repository-discovery pipeline; integration and the policy for invalid files across multiple repositories remain subsequent implementation work.
+
+
+## Aggregator validation behavior
+
+The Hub graph builder now imports the core Note validator. During `buildPublicGraph`, each non-draft Markdown record is parsed and validated before it can become a graph node. Frontmatter parse errors and metadata validation errors are reported through the optional `onInvalid` callback, and only the affected Note is skipped; one malformed Note does not abort the full graph build.
+
+After individual validation, the builder checks UUID uniqueness across the valid, non-draft collection. The first occurrence is retained and later duplicate records are skipped and reported. The workflow's `main` function writes these issues to the Actions log so repository owners can identify invalid files.
+
+The current graph node key remains the repository/path source key for compatibility with the existing Viewer. Stable UUID validation is now enforced, but switching the public graph's Node ID to the UUID and retaining repository/path as a separate source reference is still pending. The validation policy is therefore implemented without claiming that the graph identity migration is complete.
