@@ -264,15 +264,8 @@ test("verifies an accessible installation through the callback route", async () 
         }
       );
 
-      assert.equal(response.status, 200);
-
-      assert.deepEqual(await response.json(), {
-        status: "installation_verified",
-        installation: {
-          id: "12345",
-          setupAction: "install"
-        }
-      });
+      assert.equal(response.status, 303);
+      assert.equal(response.headers.get("location"), "/dashboard/index.html");
     } finally {
       restoreFetch();
     }
