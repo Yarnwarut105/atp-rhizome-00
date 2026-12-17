@@ -45,7 +45,7 @@ export function createGraphViewModel(graph) {
       source: edge.source,
       target: edge.target,
       targetTitle: edge.targetTitle,
-      targetUrl: edge.targetUrl,
+      ...(typeof edge.targetUrl === "string" ? { targetUrl: edge.targetUrl } : {}),
       resolved: edge.resolved === true
     };
   });
