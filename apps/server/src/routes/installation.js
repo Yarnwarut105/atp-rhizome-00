@@ -1,7 +1,7 @@
-
 import {
   getUserSession,
-  getUserAccessToken
+  getUserAccessToken,
+  setUserInstallationId
 } from "../integrations/github/user-session-store.js";
 
 import {
@@ -21,10 +21,7 @@ function getCookie(req, name) {
     .map(item => item.trim())
     .find(item => item.startsWith(`${name}=`));
 
-  if (!cookie) {
-    return null;
-  }
-
+  if (!cookie) return null;
   return cookie.slice(name.length + 1);
 }
 
@@ -41,9 +38,7 @@ async function handleInstallationCallback(req, res) {
   let callback;
 
   try {
-    callback = parseInstallationCallback(
-      req.url ?? "/"
-    );
+    callback = parseInstallationCallback(req.url ?? "/");
   } catch {
     sendJson(res, 400, {
       error: {
@@ -51,7 +46,6 @@ async function handleInstallationCallback(req, res) {
         message: "Installation callback is invalid"
       }
     });
-
     return true;
   }
 
@@ -65,7 +59,6 @@ async function handleInstallationCallback(req, res) {
         message: "Please sign in before continuing"
       }
     });
-
     return true;
   }
 
@@ -78,7 +71,6 @@ async function handleInstallationCallback(req, res) {
         message: "GitHub authentication must be renewed"
       }
     });
-
     return true;
   }
 
@@ -95,9 +87,10 @@ async function handleInstallationCallback(req, res) {
           message: "You do not have access to this installation"
         }
       });
-
       return true;
     }
+
+    setUserInstallationId(sessionId, callback.installationId);
 
     sendJson(res, 200, {
       status: "installation_verified",
@@ -119,10 +112,7 @@ async function handleInstallationCallback(req, res) {
 }
 
 export function handleInstallationRoutes(req, res) {
-  const url = new URL(
-    req.url ?? "/",
-    "http://localhost"
-  );
+  const url = new URL(req.url ?? "/", "http://localhost");
 
   if (
     req.method === "GET" &&
