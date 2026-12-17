@@ -11,7 +11,9 @@ const originalFetch = globalThis.fetch;
 
 async function withServer(callback) {
   const previousOrigin = process.env.APP_ORIGIN;
+  const previousAppId = process.env.GITHUB_APP_ID;
   process.env.APP_ORIGIN = "https://atp.example";
+  process.env.GITHUB_APP_ID = "67890";
 
   const server = createApp();
 
@@ -38,6 +40,12 @@ async function withServer(callback) {
     } else {
       process.env.APP_ORIGIN = previousOrigin;
     }
+
+    if (previousAppId === undefined) {
+      delete process.env.GITHUB_APP_ID;
+    } else {
+      process.env.GITHUB_APP_ID = previousAppId;
+    }
   }
 }
 
@@ -60,6 +68,17 @@ function mockGitHub({ topicOk = true, createStatus = 201 } = {}) {
   globalThis.fetch = async (url, options) => {
     const parsed = new URL(url);
     calls.push({ url: parsed, options });
+
+    if (parsed.pathname === "/user/installations") {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          total_count: 1,
+          installations: [{ id: 98765, app_id: 67890 }]
+        })
+      };
+    }
 
     if (
       parsed.pathname ===
@@ -123,17 +142,18 @@ test("creates a public repository from the official template and adds the discov
       warning: null
     });
 
-    assert.equal(calls.length, 2);
-    assert.equal(calls[0].options.method, "POST");
-    assert.equal(calls[0].options.headers.Authorization, "Bearer mock-user-token");
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0].url.pathname, "/user/installations");
+    assert.equal(calls[1].options.method, "POST");
+    assert.equal(calls[1].options.headers.Authorization, "Bearer mock-user-token");
 
-    const createBody = JSON.parse(calls[0].options.body);
+    const createBody = JSON.parse(calls[1].options.body);
     assert.equal(createBody.owner, "test-user");
     assert.equal(createBody.name, "my-rhizome");
     assert.equal(createBody.private, false);
 
-    assert.equal(calls[1].options.method, "PUT");
-    assert.deepEqual(JSON.parse(calls[1].options.body), {
+    assert.equal(calls[2].options.method, "PUT");
+    assert.deepEqual(JSON.parse(calls[2].options.body), {
       names: ["atp-rhizome"]
     });
   });
