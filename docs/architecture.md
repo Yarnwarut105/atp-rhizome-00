@@ -209,7 +209,7 @@ The Hub graph builder now imports the core Note validator. During `buildPublicGr
 
 After individual validation, the builder checks UUID uniqueness across the valid, non-draft collection. The first occurrence is retained and later duplicate records are skipped and reported. The workflow's `main` function writes these issues to the Actions log so repository owners can identify invalid files.
 
-The current graph node key remains the repository/path source key for compatibility with the existing Viewer. Stable UUID validation is now enforced, but switching the public graph's Node ID to the UUID and retaining repository/path as a separate source reference is still pending. The validation policy is therefore implemented without claiming that the graph identity migration is complete.
+The public graph now uses the validated frontmatter UUID as `nodes[].id` and stores repository, branch, and path separately in `nodes[].source`. The Hub resolves Markdown links by matching their repository/path source reference to a discovered Node, then writes UUIDs into Edge `source` and `target`. The graph schema is version 2. Duplicate UUID Notes are skipped after the first valid occurrence; invalid Notes are reported through the build log.
 
 
 ## Stable UUID graph identity
