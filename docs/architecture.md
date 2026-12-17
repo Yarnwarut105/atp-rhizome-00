@@ -260,3 +260,6 @@ The browser-side graph builder creates one Node per Markdown file, using a repos
 The resulting graph is passed to the existing graph view model and rendered in Three.js. Selecting a Node displays its metadata, Markdown body, and outgoing links. Importing another repository replaces the currently displayed graph; imported repository selections are held only in the current page session.
 
 Automated tests cover public repository import, private and inaccessible repository rejection, truncated trees, Markdown retrieval, and link resolution. GitHub Actions test workflow completed successfully for this implementation. Browser testing against a live repository remains necessary.
+
+
+The Markdown link resolver supports both repository-relative destinations (for example, `./other-note.md` or `../ideas/other-note.md`) and absolute GitHub Blob or Raw URLs. Relative destinations are resolved against the source Note path. Links to Markdown Notes in another repository remain unresolved unless that repository is imported separately.
