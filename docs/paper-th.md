@@ -166,4 +166,13 @@ Validator คืนผลเป็นสถานะ `valid` พร้อมร�
 
 หลังตรวจสอบ Note รายชิ้นแล้ว ระบบตรวจสอบ UUID ซ้ำในชุด Note ที่ผ่าน Validation อีกครั้ง โดยเก็บรายการแรกไว้และข้ามรายการที่ซ้ำในลำดับถัดมา การข้ามไฟล์และรายละเอียดข้อผิดพลาดจะแสดงใน Log ของกระบวนการ Aggregation
 
-การเปลี่ยนแปลงนี้ทำให้ข้อกำหนด Metadata และ UUID ถูกตรวจสอบจริงในเส้นทางสร้าง Public Graph แล้ว อย่างไรก็ตาม Node ID ใน Graph ปัจจุบันยังอ้างอิง Repository และ Path เพื่อรักษาความเข้ากันได้กับ Viewer เดิม การเปลี่ยน Graph ให้ใช้ UUID เป็น Node ID ถาวรพร้อมเก็บ Source Reference แยกต่างหากยังเป็นงานถัดไป
+การเปลี่ยนแปลงนี้ทำให้ข้อกำหนด Metadata และ UUID ถูกตรวจสอบจริงในเส้นทางสร้าง Public Graph แล้ว โดย Node ID ของ Graph ใช้ UUID จาก frontmatter เป็นตัวตนถาวร ส่วน Repository, Branch และ Path ถูกจัดเก็บเป็น Source Reference แยกต่างหาก การย้ายไฟล์หรือเปลี่ยนตำแหน่ง Note จึงไม่เปลี่ยน Node ID ตราบใดที่ UUID เดิมยังอยู่
+
+
+## Stable UUID Graph Identity
+
+ปรับสัญญาข้อมูลของ Public Graph ให้ใช้ UUID ของ Note เป็นค่า `id` ของ Node โดยตรง และแยกข้อมูลตำแหน่งต้นทางออกเป็น `source` ซึ่งประกอบด้วย owner, repository, branch และ path พร้อม URL สำหรับเปิดไฟล์บน GitHub และ URL สำหรับอ่าน Markdown
+
+การเชื่อมโยงระหว่าง Notes ยังคงเริ่มจาก URL ของไฟล์ Markdown แต่ Aggregator จะแปลงตำแหน่งต้นทางของ Note เป้าหมายให้เป็น UUID ก่อนสร้าง Edge ดังนั้น `source` และ `target` ของ Edge จึงอ้างอิง UUID ไม่ใช่ Repository/Path การย้ายไฟล์ไม่ทำให้ตัวตนของ Node เปลี่ยน และการเชื่อมโยงจะ resolve ได้เมื่อพบ Source Reference ของเป้าหมายในชุดข้อมูลที่ผ่าน Validation
+
+เพิ่ม `schemaVersion: 2` เพื่อระบุสัญญา Graph รุ่นที่ใช้ UUID เป็น Node ID และปรับ Graph View Model ให้ส่งต่อ Source Reference ไปยัง Viewer โดยไม่เปลี่ยนวิธีจัดวาง Node แบบเดิม
