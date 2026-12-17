@@ -14,8 +14,8 @@ function isSafeNoteDirectory(path) {
   if (typeof path !== "string" || !path.trim()) return false;
   const value = path.trim().replace(/\\/$/, "");
   const parts = value.split("/");
-  return !value.startsWith("/") && !value.includes("\\\\") &&
-    parts.every(part => part && part !== "." && part !== ".." && part.toLowerCase() !== ".git") &&
+  return !value.startsWith("/") && !value.includes("\\\\") && !/[\\r\\n\\t]/.test(value) &&
+    parts.every(part => part && part !== "." && part !== ".." && part.toLowerCase() !== ".git" && /^[A-Za-z0-9._ -]+$/.test(part)) &&
     value.toLowerCase() !== ".atp-rhizome.yml";
 }
 
@@ -153,9 +153,12 @@ async function handleConfirmOnboarding(req, res) {
     }
 
     const topicUrl = base + "/topics";
-    const existingTopics = Array.isArray(repository.topics) ? repository.topics : [];
+    const currentTopics = await githubRequest(topicUrl, accessToken, "GET");
+    if (!currentTopics.response.ok || !Array.isArray(currentTopics.result?.names)) {
+      throw new Error("Unable to read existing repository topics");
+    }
     const topicResult = await githubRequest(topicUrl, accessToken, "PUT", {
-      names: [...new Set([...existingTopics, "atp-rhizome"])]
+      names: [...new Set([...currentTopics.result.names, "atp-rhizome"])]
     });
     sendJson(res, topicResult.response.ok ? 200 : 207, {
       status: topicResult.response.ok ? "repository_onboarded" : "manifest_created_topic_failed",
