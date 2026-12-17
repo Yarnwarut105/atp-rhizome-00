@@ -11,6 +11,7 @@ import {
 
 async function withServer(callback) {
   const originalAppOrigin = process.env.APP_ORIGIN;
+  const originalAppId = process.env.GITHUB_APP_ID;
 
   const server = createApp();
 
@@ -24,6 +25,7 @@ async function withServer(callback) {
     const baseUrl = `http://127.0.0.1:${address.port}`;
 
     process.env.APP_ORIGIN = "http://frontend.example";
+    process.env.GITHUB_APP_ID = "54321";
 
     await callback({
       baseUrl,
@@ -41,6 +43,12 @@ async function withServer(callback) {
       delete process.env.APP_ORIGIN;
     } else {
       process.env.APP_ORIGIN = originalAppOrigin;
+    }
+
+    if (originalAppId === undefined) {
+      delete process.env.GITHUB_APP_ID;
+    } else {
+      process.env.GITHUB_APP_ID = originalAppId;
     }
   }
 }
@@ -241,7 +249,7 @@ test("verifies an accessible installation through the callback route", async () 
       body: {
         total_count: 1,
         installations: [
-          { id: 12345 }
+          { id: 12345, app_id: 54321 }
         ]
       }
     });
@@ -329,7 +337,7 @@ test("rejects installation callback when user has no installation access", async
       body: {
         total_count: 1,
         installations: [
-          { id: 99999 }
+          { id: 99999, app_id: 54321 }
         ]
       }
     });
