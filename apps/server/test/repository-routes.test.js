@@ -1,0 +1,258 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { createApp } from "../src/app.js";
+import {
+  createUserSession,
+  setUserInstallationId
+} from "../src/integrations/github/user-session-store.js";
+
+const originalFetch = globalThis.fetch;
+
+async function withServer(callback) {
+  const previousOrigin = process.env.APP_ORIGIN;
+  process.env.APP_ORIGIN = "https://atp.example";
+
+  const server = createApp();
+
+  try {
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+
+    const address = server.address();
+    await callback({
+      baseUrl: `http://127.0.0.1:${address.port}`,
+      origin: process.env.APP_ORIGIN
+    });
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close(error => error ? reject(error) : resolve());
+    });
+
+    globalThis.fetch = originalFetch;
+
+    if (previousOrigin === undefined) {
+      delete process.env.APP_ORIGIN;
+    } else {
+      process.env.APP_ORIGIN = previousOrigin;
+    }
+  }
+}
+
+function createSession({ installed = true } = {}) {
+  const session = createUserSession(
+    { id: 12345, username: "test-user" },
+    "mock-user-token"
+  );
+
+  if (installed) {
+    setUserInstallationId(session.sessionId, "98765");
+  }
+
+  return session;
+}
+
+function mockGitHub({ topicOk = true, createStatus = 201 } = {}) {
+  const calls = [];
+
+  globalThis.fetch = async (url, options) => {
+    const parsed = new URL(url);
+    calls.push({ url: parsed, options });
+
+    if (
+      parsed.pathname ===
+      "/repos/Yarnwarut105/atp-rhizome-template/generate"
+    ) {
+      return {
+        ok: createStatus >= 200 && createStatus < 300,
+        status: createStatus,
+        json: async () => createStatus === 201 ? ({
+          name: "my-rhizome",
+          full_name: "test-user/my-rhizome",
+          html_url: "https://github.com/test-user/my-rhizome",
+          private: false,
+          owner: { login: "test-user" }
+        }) : ({})
+      };
+    }
+
+    if (
+      parsed.pathname ===
+      "/repos/test-user/my-rhizome/topics"
+    ) {
+      return {
+        ok: topicOk,
+        status: topicOk ? 200 : 403,
+        json: async () => ({ names: ["atp-rhizome"] })
+      };
+    }
+
+    throw new Error(`Unexpected GitHub request: ${parsed}`);
+  };
+
+  return calls;
+}
+
+test("creates a public repository from the official template and adds the discovery topic", async () => {
+  await withServer(async ({ baseUrl, origin }) => {
+    const session = createSession();
+    const calls = mockGitHub();
+
+    const response = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: `atp_session=${session.sessionId}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "my-rhizome" })
+    });
+
+    assert.equal(response.status, 201);
+    assert.deepEqual(await response.json(), {
+      status: "repository_created",
+      repository: {
+        name: "my-rhizome",
+        fullName: "test-user/my-rhizome",
+        url: "https://github.com/test-user/my-rhizome",
+        visibility: "public"
+      },
+      topicConfigured: true,
+      warning: null
+    });
+
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].options.method, "POST");
+    assert.equal(calls[0].options.headers.Authorization, "Bearer mock-user-token");
+
+    const createBody = JSON.parse(calls[0].options.body);
+    assert.equal(createBody.owner, "test-user");
+    assert.equal(createBody.name, "my-rhizome");
+    assert.equal(createBody.private, false);
+
+    assert.equal(calls[1].options.method, "PUT");
+    assert.deepEqual(JSON.parse(calls[1].options.body), {
+      names: ["atp-rhizome"]
+    });
+  });
+});
+
+test("requires a signed-in user", async () => {
+  await withServer(async ({ baseUrl, origin }) => {
+    const response = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "my-rhizome" })
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).error.code, "AUTHENTICATION_REQUIRED");
+  });
+});
+
+test("requires a verified GitHub App installation", async () => {
+  await withServer(async ({ baseUrl, origin }) => {
+    const session = createSession({ installed: false });
+
+    const response = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: `atp_session=${session.sessionId}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "my-rhizome" })
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error.code, "GITHUB_APP_INSTALLATION_REQUIRED");
+  });
+});
+
+test("rejects a request from an untrusted origin", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const session = createSession();
+
+    const response = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: {
+        Origin: "https://attacker.example",
+        Cookie: `atp_session=${session.sessionId}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "my-rhizome" })
+    });
+
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error.code, "CSRF_VALIDATION_FAILED");
+  });
+});
+
+test("rejects an invalid repository name before calling GitHub", async () => {
+  await withServer(async ({ baseUrl, origin }) => {
+    const session = createSession();
+    const calls = mockGitHub();
+
+    const response = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: `atp_session=${session.sessionId}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "../other-user/repo" })
+    });
+
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).error.code, "INVALID_REPOSITORY_NAME");
+    assert.equal(calls.length, 0);
+  });
+});
+
+test("reports topic setup failure without hiding the created repository", async () => {
+  await withServer(async ({ baseUrl, origin }) => {
+    const session = createSession();
+    mockGitHub({ topicOk: false });
+
+    const response = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: `atp_session=${session.sessionId}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "my-rhizome" })
+    });
+
+    assert.equal(response.status, 201);
+    const body = await response.json();
+    assert.equal(body.repository.fullName, "test-user/my-rhizome");
+    assert.equal(body.topicConfigured, false);
+    assert.equal(body.warning.code, "TOPIC_CONFIGURATION_FAILED");
+  });
+});
+
+test("maps a repository name conflict to HTTP 409", async () => {
+  await withServer(async ({ baseUrl, origin }) => {
+    const session = createSession();
+    mockGitHub({ createStatus: 422 });
+
+    const response = await fetch(`${baseUrl}/api/repositories`, {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: `atp_session=${session.sessionId}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "my-rhizome" })
+    });
+
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).error.code, "REPOSITORY_NAME_UNAVAILABLE");
+  });
+});
