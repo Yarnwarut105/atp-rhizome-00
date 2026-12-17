@@ -55,7 +55,7 @@ export function extractGitHubNoteLinks(markdown) {
 function selectMetadata(metadata, path) {
   const filename = path.split("/").at(-1).replace(/\.(md|markdown)$/i, "");
   const selected = {};
-  for (const key of ["title", "author", "type", "status", "tags"]) {
+  for (const key of ["id", "title", "author", "type", "date", "plateau", "pages", "links", "status", "tags"]) {
     const value = metadata[key];
     if (typeof value === "string" || Array.isArray(value)) selected[key] = value;
   }
@@ -100,6 +100,7 @@ export function buildPublicGraph(records, { onInvalid = () => {} } = {}) {
     for (const link of extractGitHubNoteLinks(parsed.body)) {
       pendingLinks.push({
         sourceId: parsed.metadata.id,
+        sourceKey,
         targetSourceKey: link.targetId,
         targetUrl: link.url
       });
@@ -136,10 +137,10 @@ export function buildPublicGraph(records, { onInvalid = () => {} } = {}) {
 
   const sourceKeyToId = new Map(nodes.map(node => [node.sourceKey, node.id]));
   const knownIds = new Set(nodes.map(node => node.id));
-  const validIds = new Set(validCandidates.map(item => item.parsed.metadata.id));
+  const validSourceKeys = new Set(validCandidates.map(item => item.sourceKey));
 
   const edges = pendingLinks
-    .filter(link => validIds.has(link.sourceId))
+    .filter(link => validSourceKeys.has(link.sourceKey))
     .map(link => {
       const target = sourceKeyToId.get(link.targetSourceKey) ?? null;
       return {
