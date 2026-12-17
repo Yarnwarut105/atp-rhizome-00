@@ -1,4 +1,3 @@
-
 export function createGraphViewModel(graph) {
   if (!graph || typeof graph !== "object" ||
     !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
@@ -20,6 +19,8 @@ export function createGraphViewModel(graph) {
       label: typeof node.metadata?.title === "string" ? node.metadata.title : node.id,
       metadata: node.metadata ?? {},
       body: node.body ?? "",
+      source: node.source ?? null,
+      repository: node.repository,
       noteUrl: node.noteUrl,
       rawUrl: node.rawUrl,
       position: {
