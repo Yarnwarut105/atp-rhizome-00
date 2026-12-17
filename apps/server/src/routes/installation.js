@@ -3,13 +3,17 @@ import {
   getUserAccessToken,
   setUserInstallationId
 } from "../integrations/github/user-session-store.js";
-import { getGitHubAppPublicConfig } from "../integrations/github/github-app.js";
+import {
+  getGitHubAppPublicConfig,
+  buildInstallationUrl
+} from "../integrations/github/github-app.js";
 import {
   parseInstallationCallback,
   userCanAccessInstallation
 } from "../integrations/github/installation.js";
 
 const INSTALLATION_CALLBACK_PATH = "/api/github/installation/callback";
+const APP_CONFIG_PATH = "/api/github/app";
 const USER_COOKIE = "atp_session";
 
 function getCookie(req, name) {
@@ -25,6 +29,23 @@ function sendJson(res, statusCode, body) {
     "Cache-Control": "no-store"
   });
   res.end(JSON.stringify(body));
+}
+
+
+function handleAppConfig(req, res) {
+  try {
+    sendJson(res, 200, {
+      installationUrl: buildInstallationUrl()
+    });
+  } catch {
+    sendJson(res, 503, {
+      error: {
+        code: "GITHUB_APP_NOT_CONFIGURED",
+        message: "The GitHub App installation link is not configured"
+      }
+    });
+  }
+  return true;
 }
 
 async function handleInstallationCallback(req, res) {
@@ -104,6 +125,13 @@ async function handleInstallationCallback(req, res) {
 
 export function handleInstallationRoutes(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
+  if (
+    req.method === "GET" &&
+    url.pathname === APP_CONFIG_PATH
+  ) {
+    return handleAppConfig(req, res);
+  }
+
   if (
     req.method === "GET" &&
     url.pathname === INSTALLATION_CALLBACK_PATH
