@@ -205,3 +205,16 @@ Hub Aggregator อ่าน manifest ก่อนอ่าน Repository Tree �
 แนวทางของ MVP กำหนดให้ผู้ใช้เป็นผู้ระบุ Public Repository ที่ต้องการนำเข้าด้วยตนเอง ATP Rhizome จะอ่านข้อมูลจาก GitHub เพื่อนำมาสร้างความสัมพันธ์และแสดงผลเป็น 3D Topology โดยไม่ย้ายหรือแก้ไขไฟล์ต้นฉบับใน Repository
 
 ขั้นแรกเพิ่มตัวแยกข้อมูล Repository ใน `packages/core/parse-github-repository-input.js` เพื่อรองรับทั้ง URL รูปแบบ HTTPS ของ GitHub และข้อความย่อรูปแบบ `owner/repository` ตัวแยกข้อมูลจะปฏิเสธ URL จาก Host อื่น เส้นทางย่อยภายใน Repository ข้อมูลว่าง และ URL สำหรับ Clone ที่ลงท้ายด้วย `.git` ขั้นตอนนี้ยังไม่เรียก GitHub API และไม่เปลี่ยนแปลง Repository ต้นทาง ส่วนการอ่านข้อมูล การเพิ่มส่วนติดต่อสำหรับนำเข้า และการรวมกราฟจากหลาย Repository จะพัฒนาในขั้นถัดไป
+
+
+## Public Repository นำเข้าและแสดงผลเป็น 3D Topology
+
+หน้า Graph Viewer เพิ่มช่องให้ผู้ใช้กรอก GitHub Repository URL เมื่อกดนำเข้า Browser จะตรวจสอบรูปแบบ URL และเรียก GitHub REST API เพื่ออ่านข้อมูล Repository หากไม่พบ Repository ไม่สามารถเข้าถึงได้ เป็น Private หรือไม่มี Default Branch ระบบจะแจ้งข้อผิดพลาดและไม่ดำเนินการต่อ
+
+เมื่อ Repository เข้าถึงได้และเป็น Public ระบบจะอ่านรายการไฟล์จาก Tree ของ Default Branch แล้วเลือกเฉพาะไฟล์ Markdown หาก GitHub แจ้งว่า Tree มีข้อมูลถูกตัดทอน ระบบจะหยุดการนำเข้าเพื่อไม่สร้างกราฟจากข้อมูลที่ไม่ครบ จากนั้นอ่านเนื้อหา Markdown จาก `raw.githubusercontent.com` โดยแบ่งการเรียกเป็นชุดย่อย
+
+ระบบสร้าง Node จากไฟล์ Markdown แต่ละไฟล์ โดยใช้ชื่อ Repository ร่วมกับ Path เป็นตัวระบุ เพื่อป้องกันชื่อไฟล์ซ้ำกันระหว่าง Repository ระบบตรวจจับ Markdown Hyperlink ที่ชี้ไปยังไฟล์ Markdown บน GitHub และเชื่อม Edge เมื่อ Note ปลายทางอยู่ใน Repository ที่นำเข้าครั้งนี้ หากลิงก์ชี้ไปยัง Note ภายนอก ระบบจะเก็บเป็นลิงก์ที่ยังไม่สามารถ Resolve ได้และแสดงในรายละเอียดของ Note
+
+Graph ที่สร้างขึ้นจะถูกส่งผ่าน Graph View Model เดิมและแสดงผลด้วย Three.js เมื่อเลือก Node ผู้ใช้จะเห็น Metadata เนื้อหา Markdown และลิงก์ขาออก การนำเข้า Repository ครั้งใหม่จะแทนที่กราฟที่แสดงอยู่ในขณะนั้น โดยรายการ Repository ที่นำเข้าจะอยู่เฉพาะใน Page Session นี้
+
+ชุดทดสอบอัตโนมัติครอบคลุมการนำเข้า Public Repository การปฏิเสธ Private หรือ Repository ที่เข้าถึงไม่ได้ การตรวจสอบ Tree ที่ถูกตัดทอน การอ่าน Markdown และการ Resolve ลิงก์ โดย GitHub Actions ทำงานทดสอบผ่านแล้ว อย่างไรก็ตาม ยังต้องทดสอบการใช้งานจริงบน Browser กับ Repository สาธารณะอีกครั้ง
