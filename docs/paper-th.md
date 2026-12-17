@@ -138,3 +138,12 @@ ATP Rhizome แยกประสบการณ์ผู้ใช้ออก�
 - My Nodes ต้องช่วยให้สมาชิกค้นหา Notes ของตนเองข้าม Repository ได้ โดยอาศัยข้อมูลเจ้าของ Repository ที่ตรวจสอบได้ ไม่ใช่เชื่อค่า `author` เพียงอย่างเดียว
 
 ข้อกำหนดเหล่านี้เป็นเป้าหมายการออกแบบของ MVP v1 ไม่ใช่การยืนยันว่าความสามารถทั้งหมดถูกพัฒนาแล้ว
+
+
+## การพัฒนา Note Parser
+
+Note Parser รุ่นแรกของ MVP v1 รองรับ YAML frontmatter แบบที่ใช้ในข้อกำหนด ได้แก่ scalar values, quoted strings, block lists และ inline lists เพื่อรองรับ Metadata เช่น `title`, `author`, `type`, `date`, `plateau`, `pages` และ `links` โดย Body ยังคงเป็น Markdown อิสระ
+
+Parser ตรวจจับ key ที่ซ้ำและรูปแบบรายการที่ผิดพลาด แทนการข้ามข้อมูลอย่างเงียบ ๆ และรองรับ line ending ทั้ง LF และ CRLF การเปลี่ยนแปลงนี้เป็น parser สำหรับ YAML subset ของ MVP ไม่ใช่ YAML implementation เต็มรูปแบบ
+
+ชุดทดสอบ Parser เพิ่มกรณี scalar, list, empty list, quoted value ที่มี colon, CRLF, duplicate keys, malformed list และ wikilinks การยืนยันผลทดสอบจะบันทึกหลัง GitHub Actions ทำงานเสร็จ
