@@ -74,7 +74,7 @@ test("excludes draft Notes and keeps missing targets unresolved", () => {
       repository: "notes",
       branch: "main",
       path: "notes/idea.md",
-      markdown: "[missing](https://github.com/bob/notes/blob/main/notes/missing.md)"
+      markdown: "---\\nid: 550e8400-e29b-41d4-a716-446655440000\\ntitle: Idea\\nauthor: Alice\\ntype: interpretation\\ndate: 2026-12-17\\n---\\n[missing](https://github.com/bob/notes/blob/main/notes/missing.md)"
     }
   ]);
 
@@ -82,4 +82,39 @@ test("excludes draft Notes and keeps missing targets unresolved", () => {
   assert.equal(graph.edges.length, 1);
   assert.equal(graph.edges[0].resolved, false);
   assert.equal(graph.edges[0].target, null);
+});
+
+
+test("skips invalid Notes and reports validation errors without failing the graph build", () => {
+  const invalid = [];
+  const graph = buildPublicGraph([{
+    owner: "alice",
+    repository: "notes",
+    branch: "main",
+    path: "notes/bad.md",
+    markdown: "---\\ntitle: Missing identity\\n---\\nBody"
+  }], { onInvalid: issue => invalid.push(issue) });
+
+  assert.equal(graph.nodes.length, 0);
+  assert.equal(invalid.length, 1);
+  assert.equal(invalid[0].errors.some(error => error.field === "id"), true);
+});
+
+test("skips duplicate Note UUIDs and reports the later duplicate", () => {
+  const invalid = [];
+  const makeRecord = path => ({
+    owner: "alice",
+    repository: "notes",
+    branch: "main",
+    path,
+    markdown: "---\\nid: 550e8400-e29b-41d4-a716-446655440000\\ntitle: " + path + "\\nauthor: Alice\\ntype: interpretation\\ndate: 2026-12-17\\n---\\nBody"
+  });
+  const graph = buildPublicGraph(
+    [makeRecord("notes/one.md"), makeRecord("notes/two.md")],
+    { onInvalid: issue => invalid.push(issue) }
+  );
+
+  assert.equal(graph.nodes.length, 1);
+  assert.equal(invalid.length, 1);
+  assert.match(invalid[0].errors[0].message, /duplicate Note UUID/);
 });
