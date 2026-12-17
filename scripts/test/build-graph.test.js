@@ -73,7 +73,11 @@ An original note.`
   assert.equal(graph.nodes.length, 2);
   assert.equal(graph.edges.length, 1);
   assert.equal(graph.edges[0].resolved, true);
-  assert.equal(graph.nodes[0].id, UUID_A);\n  assert.equal(graph.nodes[1].id, UUID_B);\n  assert.deepEqual(graph.nodes[0].source, { owner: "alice", repository: "notes", branch: "main", path: "notes/idea.md" });\n  assert.equal(graph.edges[0].source, UUID_A);\n  assert.equal(graph.edges[0].target, UUID_B);
+  assert.equal(graph.nodes[0].id, UUID_A);
+  assert.equal(graph.nodes[1].id, UUID_B);
+  assert.deepEqual(graph.nodes[0].source, { owner: "alice", repository: "notes", branch: "main", path: "notes/idea.md" });
+  assert.equal(graph.edges[0].source, UUID_A);
+  assert.equal(graph.edges[0].target, UUID_B);
   assert.equal("body" in graph.nodes[0], false);
   assert.equal("markdown" in graph.nodes[0], false);
 });
