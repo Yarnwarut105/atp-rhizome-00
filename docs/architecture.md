@@ -4,7 +4,7 @@
 
 ATP Rhizome is a user-first reading and note-making platform for people who want to read, write, and connect ideas about Deleuze. Users should not need to understand Git, Markdown, or GitHub to participate.
 
-GitHub remains the source of truth for each participant's Notes. Every participant owns a personal GitHub repository, while ATP Rhizome provides a simple website for reading, exploring, and editing Notes. The website is the user experience; GitHub is the storage and version-history layer behind it.
+GitHub remains the source of truth for each participant's Notes. A participant may connect multiple repositories, and each repository may contain multiple Notes. ATP Rhizome provides a simple website for reading, exploring, and editing Notes. The website is the user experience; GitHub is the storage and version-history layer behind it.
 
 Product principle: **The user owns the knowledge. ATP Rhizome connects the knowledge.**
 
@@ -55,12 +55,16 @@ Use a GitHub App with user authorization rather than a broad classic OAuth scope
 
 The Administration permission is broader than the other requested capabilities. Keep it limited to the repository access granted to the app, explain why it is requested, and reassess whether topic-based discovery should later be replaced by a narrower registration mechanism. Users can revoke the GitHub App authorization at any time. Do not request access to unrelated repositories when the installation flow permits repository selection.
 
-### Personal repository and Note format
+### Participant repositories and Note format
 
-- Each participant owns one public repository created from the ATP Rhizome template.
-- Notes are Markdown files stored under `notes/`.
-- Each Note uses simple frontmatter fields: `title`, `author`, `type`, and `status`.
-- The repository is the source of truth. GitHub commit history provides a record of changes.
+- A participant may join with multiple public repositories; each repository may contain multiple Notes.
+- Participants may create a repository from the ATP Rhizome template or bring an existing repository they own.
+- The template uses `notes/` by default. Existing repositories may declare one or more Note directories in a root-level `.atp-rhizome.yml` manifest.
+- The aggregator scans Markdown files only in the declared Note directories. Manifest-based directory discovery is a new MVP v1 requirement and is not yet implemented; the current aggregator still uses its existing fixed directory behavior.
+- Each Note is a Markdown file with standardized frontmatter: stable UUID `id`, `title`, `author`, `type`, and creation `date`; optional `plateau[]`, flexible `pages[]`, `links[]`, and publication `status`. The Markdown body remains free-form.
+- Supported Note types are `interpretation`, `question`, `argument`, `connection`, and `quotation`.
+- Repository owner/name and file path are source-location metadata, not the permanent Note ID. Moving or editing a Note preserves its UUID; deleting and recreating it creates a new identity.
+- `updatedAt` is derived from GitHub commit/file history during aggregation, rather than trusted as user-authored frontmatter.
 - Cross-repository connections are stored as ordinary Markdown links to public GitHub Note URLs.
 - The backend does not retain a second canonical copy of Note bodies.
 
@@ -68,7 +72,7 @@ The Administration permission is broader than the other requested capabilities. 
 
 ### Hub Aggregator
 
-GitHub Actions discovers public repositories with the `atp-rhizome` topic, reads Markdown files under `notes/`, extracts metadata and direct Note links, and generates `apps/viewer/graph-data.json`.
+GitHub Actions discovers public repositories with the `atp-rhizome` topic, reads Markdown files from the Note directories declared by each repository's `.atp-rhizome.yml` manifest, extracts metadata and direct Note links, and generates `apps/viewer/graph-data.json`. Manifest parsing and configurable directory discovery are planned requirements; the current aggregator still uses a fixed directory.
 
 The graph contains metadata and link structure only. It must not contain full Note bodies.
 
@@ -85,7 +89,7 @@ The generated graph contains:
 - `nodes[]`: stable repository/path ID, selected metadata, repository URL, GitHub Note URL, and raw Markdown URL
 - `edges[]`: source ID, resolved target ID (or null), target label, target URL, and resolution status
 
-A stable Note ID uses the form `owner/repository:path/to/note.md`. Repository and owner matching is case-insensitive; file paths remain case-sensitive.
+A stable Note ID is a UUID stored in the Note frontmatter. The graph also records the current repository owner/name and file path as a source reference. Repository and owner matching is case-insensitive; file paths remain case-sensitive. The source reference may change when a repository is renamed or a file is moved, while the UUID remains stable.
 
 ## Link behavior
 
@@ -162,3 +166,20 @@ The initial dashboard is located at `apps/dashboard/`. It provides GitHub sign-i
 The dashboard calls the same-origin API routes `/api/auth/me`, `/api/github/auth`, `/api/github/app`, `/api/repositories`, and `/api/auth/logout`. Successful OAuth and GitHub App installation callbacks return the browser to `/dashboard/index.html`.
 
 This is an initial frontend/API integration prototype. The backend currently stores sessions in process memory, the GitHub App must be configured with correct callback URLs and permissions, and the dashboard must be deployed on the same origin as the API (or be configured with an explicit secure cross-origin API setup) before live use. The Note editor is not included yet.
+
+
+## MVP v1 data and participation specification
+
+The normative MVP v1 contract is documented in [`docs/mvp-v1-spec.md`](mvp-v1-spec.md). Key decisions:
+
+- One GitHub user may participate with multiple repositories; each repository may contain multiple Notes.
+- Existing public repositories may join without reorganizing their directory structure.
+- A root-level `.atp-rhizome.yml` manifest declares one or more Note directories. The template's `notes/` directory is only the default convention.
+- Every Note has a stable UUID. Repository identity and file path are source references, not the permanent Note ID.
+- Standard metadata includes `title`, `author`, `type`, `date`, optional multi-value `plateau`, flexible `pages`, and `links`. The body is free-form Markdown.
+- `updatedAt` is derived from GitHub history during aggregation.
+- Members can create, edit, and delete Notes through GitHub directly or, when implemented, through the ATP Rhizome interface.
+- Deleted Notes and removed repositories disappear from the graph after the next successful aggregation. The graph must be rebuilt from the current discovery state to avoid stale Nodes.
+- My Nodes must list a member's Notes across all participating repositories, using verified repository ownership rather than trusting the frontmatter author field alone.
+
+These are design requirements, not a claim that all corresponding features are implemented. In particular, configurable Note directories, existing-repository onboarding, UUID-aware graph generation, and the web Note editor remain implementation work.
