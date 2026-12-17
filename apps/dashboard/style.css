@@ -75,3 +75,14 @@ h1 { margin-bottom: 12px; font-family: Georgia, "Times New Roman", serif; font-s
   .panel, .create-section { padding: 23px; }
   .footer { padding: 20px 16px; flex-direction: column; }
 }
+
+.onboard-review { margin-top: 22px; padding: 20px; border: 1px solid #e3e1d8; border-radius: 13px; background: #fafaf6; }
+.onboard-review h3 { margin: 0 0 7px; font-size: 17px; overflow-wrap: anywhere; }
+.directory-list { display: grid; gap: 8px; margin: 16px 0; max-height: 280px; overflow: auto; }
+.directory-option { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid #e3e1d8; border-radius: 9px; background: white; font-size: 13px; }
+.directory-option input, .consent-row input { width: 17px; height: 17px; accent-color: #315b45; }
+.directory-option span { min-width: 0; overflow-wrap: anywhere; }
+.directory-option small { margin-left: auto; color: #7a8379; white-space: nowrap; }
+.consent-row { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0; color: #4d594f; font-size: 13px; line-height: 1.5; }
+.consent-row input { flex: 0 0 auto; margin-top: 1px; }
+#onboard-confirm-button:disabled { opacity: .5; cursor: not-allowed; }
