@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { parseNote } from "../packages/core/parse.js";
+import { validateNote, validateUniqueNoteIds } from "../packages/core/validate-note.js";
 
 const API = "https://api.github.com";
 const NOTE_DIR = "notes/";
@@ -62,11 +63,14 @@ function selectMetadata(metadata, path) {
   return selected;
 }
 
-export function buildPublicGraph(records) {
+export function buildPublicGraph(records, { onInvalid = () => {} } = {}) {
   if (!Array.isArray(records)) throw new TypeError("records must be an array");
+
+  if (typeof onInvalid !== "function") throw new TypeError("onInvalid must be a function");
 
   const nodes = [];
   const pendingEdges = [];
+  const parsedRecords = [];
 
   for (const record of records) {
     if (!record || typeof record.owner !== "string" ||
@@ -75,8 +79,21 @@ export function buildPublicGraph(records) {
       throw new TypeError("Invalid note record");
     }
 
-    const parsed = parseNote(record.markdown);
+    let parsed;
+    try {
+      parsed = parseNote(record.markdown);
+    } catch (error) {
+      onInvalid({ record, errors: [{ field: "frontmatter", message: error.message }] });
+      continue;
+    }
     if (String(parsed.metadata.status ?? "").toLowerCase() === "draft") continue;
+
+    const validation = validateNote(parsed);
+    if (!validation.valid) {
+      onInvalid({ record, errors: validation.errors });
+      continue;
+    }
+    parsedRecords.push({ record, parsed });
 
     const owner = record.owner;
     const repository = record.repository;
@@ -102,6 +119,23 @@ export function buildPublicGraph(records) {
         targetId: link.targetId,
         targetUrl: link.url
       });
+    }
+  }
+
+  const uniqueness = validateUniqueNoteIds(parsedRecords.map(item => item.parsed));
+  const duplicateIndexes = new Set(uniqueness.errors.map(error => error.index));
+  if (duplicateIndexes.size) {
+    for (const error of uniqueness.errors) {
+      onInvalid({ record: parsedRecords[error.index].record, errors: [error] });
+    }
+    const duplicateRecords = new Set([...duplicateIndexes].map(index => parsedRecords[index].record));
+    for (let i = nodes.length - 1; i >= 0; i -= 1) {
+      if (duplicateRecords.has(records.find(record =>
+        record.owner.toLowerCase() + "/" + record.repository.toLowerCase() + ":" + record.path === nodes[i].id
+      ))) nodes.splice(i, 1);
+    }
+    for (let i = pendingEdges.length - 1; i >= 0; i -= 1) {
+      if (!nodes.some(node => node.id === pendingEdges[i].source)) pendingEdges.splice(i, 1);
     }
   }
 
@@ -214,7 +248,12 @@ async function main() {
     process.stdout.write("Read " + notes.length + " Notes from " + repository.full_name + "\n");
   }
 
-  const graph = buildPublicGraph(records);
+  const graph = buildPublicGraph(records, {
+    onInvalid: ({ record, errors }) => {
+      console.warn("Skipped invalid Note " + record.owner + "/" + record.repository + "/" + record.path,
+        errors.map(error => error.message).join("; "));
+    }
+  });
   await writeFile(
     "apps/viewer/graph-data.json",
     JSON.stringify(graph, null, 2) + "\n",
