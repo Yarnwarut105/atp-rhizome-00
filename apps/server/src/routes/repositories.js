@@ -69,7 +69,7 @@ async function handleInspectOnboarding(req, res) {
     const entries = treeResult.result.tree ?? [];
     const directories = new Set();
     for (const entry of entries) {
-      if (entry.type !== "blob" || typeof entry.path !== "string" || !/\\.(md|markdown)$/i.test(entry.path)) continue;
+      if (entry.type !== "blob" || typeof entry.path !== "string" || !isMarkdownPath(entry.path)) continue;
       const parts = entry.path.split("/");
       for (let i = 1; i < parts.length; i += 1) directories.add(parts.slice(0, i).join("/"));
     }
@@ -77,7 +77,7 @@ async function handleInspectOnboarding(req, res) {
       path,
       markdownFiles: entries.filter(entry => entry.type === "blob" &&
         typeof entry.path === "string" && entry.path.startsWith(path + "/") &&
-        /\\.(md|markdown)$/i.test(entry.path)).length
+        isMarkdownPath(entry.path)).length
     })).filter(item => item.markdownFiles > 0);
     sendJson(res, 200, {
       repository: { name: repository.name, fullName: repository.full_name, url: repository.html_url, defaultBranch: repository.default_branch },
@@ -131,7 +131,7 @@ async function handleConfirmOnboarding(req, res) {
     for (const path of paths) {
       const hasMarkdown = entries.some(entry => entry.type === "blob" &&
         typeof entry.path === "string" && entry.path.startsWith((path.endsWith("/") ? path.slice(0, -1) : path) + "/") &&
-        /\\.(md|markdown)$/i.test(entry.path));
+        isMarkdownPath(entry.path));
       if (!hasMarkdown) {
         sendJson(res, 400, { error: { code: "NOTE_DIRECTORY_CHANGED", message: `ไม่พบไฟล์ Markdown ในโฟลเดอร์ ${path}` } });
         return true;
