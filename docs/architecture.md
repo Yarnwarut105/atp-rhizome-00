@@ -90,3 +90,16 @@ The first template onboarding flow uses GitHub's repository template feature. En
 - Unknown targets remain unresolved without breaking the build.
 - The Viewer loads graph JSON, shows outgoing Markdown links, and fetches a Note body only after selection.
 - Automated tests pass and the graph workflow completes successfully.
+
+
+## Member onboarding with the GitHub template
+
+The starter repository is `Yarnwarut105/atp-rhizome-template`, configured as a GitHub template repository. A participant joins the MVP manually:
+
+1. Open the template repository and select **Use this template** to create a separate **public** repository under their own GitHub account.
+2. In the new participant repository, add the GitHub topic `atp-rhizome` (Settings → General → Topics). The topic belongs on participant repositories, not on the template repository, so the Hub does not discover the template as a participant.
+3. Write one Markdown file per Note inside `notes/`. Use the simple frontmatter fields `title`, `author`, `type`, and `status`.
+4. Set `status: published` for Notes intended for the graph. A Note marked `status: draft` is excluded from the graph, but its committed file remains publicly accessible because the repository is public.
+5. Connect to another participant's Note with a standard Markdown hyperlink to its GitHub `blob` URL.
+
+This onboarding is GitHub-native; the Viewer does not create repositories or provide an in-app editor. Participants must not commit private drafts, credentials, personal or confidential information, or material they do not have permission to publish. A public repository makes committed files public regardless of whether a Note is excluded from the graph.
