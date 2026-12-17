@@ -50,14 +50,41 @@ function canonicalizeNoteUrl(value) {
   return repositoryNoteKey(owner, repository, notePath);
 }
 
-function extractMarkdownLinks(markdown) {
+function resolveMarkdownTarget(value, record) {
+  const destination = value.replace(/&amp;/g, "&");
+
+  const absoluteTarget = canonicalizeNoteUrl(destination);
+  if (absoluteTarget) return { url: destination, targetKey: absoluteTarget };
+
+  if (/^[a-z][a-z0-9+.-]*:/i.test(destination) ||
+      destination.startsWith("//") || destination.startsWith("#")) {
+    return null;
+  }
+
+  let targetPath;
+  try {
+    const basePath = "https://local/" + record.path;
+    targetPath = decodeURIComponent(new URL(destination, basePath).pathname.slice(1));
+  } catch {
+    return null;
+  }
+
+  if (!/\.(md|markdown)$/i.test(targetPath)) return null;
+
+  return {
+    url: "https://github.com/" + record.owner + "/" + record.repository +
+      "/blob/" + encodeURIComponent(record.branch) + "/" + encodePath(targetPath),
+    targetKey: repositoryNoteKey(record.owner, record.repository, targetPath)
+  };
+}
+
+function extractMarkdownLinks(markdown, record) {
   const links = [];
-  const pattern = /\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g;
+  const pattern = /\[[^\]]*\]\(([^)\s]+)\)/g;
 
   for (const match of markdown.matchAll(pattern)) {
-    const url = match[1].replace(/&amp;/g, "&");
-    const targetKey = canonicalizeNoteUrl(url);
-    if (targetKey) links.push({ url, targetKey });
+    const resolved = resolveMarkdownTarget(match[1], record);
+    if (resolved) links.push(resolved);
   }
 
   return links;
@@ -95,7 +122,7 @@ function makeGraph(records) {
         record.repository + "/" + encodedBranch + "/" + encodedFilePath
     });
 
-    for (const link of extractMarkdownLinks(parsed.body)) {
+    for (const link of extractMarkdownLinks(parsed.body, record)) {
       pendingEdges.push({
         source: id,
         targetKey: link.targetKey,
