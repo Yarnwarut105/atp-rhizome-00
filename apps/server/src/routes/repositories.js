@@ -21,6 +21,11 @@ function isSafeNoteDirectory(path) {
     value.toLowerCase() !== ".atp-rhizome.yml";
 }
 
+function isMarkdownPath(path) {
+  const lower = path.toLowerCase();
+  return lower.endsWith(".md") || lower.endsWith(".markdown");
+}
+
 async function getOwnedPublicRepository(accessToken, username, name) {
   if (!isValidRepositoryName(name)) return null;
   const { response, result } = await githubRequest(
