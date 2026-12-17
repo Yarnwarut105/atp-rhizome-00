@@ -47,6 +47,7 @@ export function createGitHubAuthorizationRequest() {
   const url = new URL(GITHUB_AUTHORIZE_URL);
 
   url.searchParams.set("client_id", clientId);
+  url.searchParams.set("scope", "public_repo");
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("state", state);
   url.searchParams.set("code_challenge", codeChallenge);
