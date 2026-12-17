@@ -192,3 +192,12 @@ The core Note Parser now supports the MVP frontmatter YAML subset: scalar values
 The parser detects duplicate keys and malformed list syntax rather than silently discarding them, and handles both LF and CRLF line endings. This is intentionally an MVP YAML subset parser, not a complete YAML implementation.
 
 Parser tests cover scalar metadata, block and inline lists, empty lists, quoted values containing colons, CRLF, duplicate keys, malformed lists, and body wikilinks. Test status will be recorded after GitHub Actions completes.
+
+
+## Note metadata validation
+
+`packages/core/validate-note.js` provides a pure validation layer for parsed Notes. `validateNote(parsedNote)` checks the required UUID, non-empty title and author, supported Note type, real calendar date in `YYYY-MM-DD` format, and optional `plateau`, `pages`, and `links` arrays of non-empty strings. Expected validation failures are returned as `{ valid, errors }`; malformed function input raises a `TypeError`.
+
+Cross-Note identity is checked separately with `validateUniqueNoteIds(parsedNotes)`. It reports duplicate UUIDs and both the current and first-seen array positions. UUID comparison is case-insensitive. This separation matters because an individual Note can have a well-formed UUID while still colliding with another Note in the discovered collection.
+
+The validator is currently a standalone core module with dedicated tests. It has not yet been wired into the Hub Aggregator's repository-discovery pipeline; integration and the policy for invalid files across multiple repositories remain subsequent implementation work.
