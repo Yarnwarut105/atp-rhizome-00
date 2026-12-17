@@ -73,7 +73,7 @@ An original note.`
   assert.equal(graph.nodes.length, 2);
   assert.equal(graph.edges.length, 1);
   assert.equal(graph.edges[0].resolved, true);
-  assert.equal(graph.edges[0].target, "bob/notes:notes/other.md");
+  assert.equal(graph.nodes[0].id, UUID_A);\n  assert.equal(graph.nodes[1].id, UUID_B);\n  assert.deepEqual(graph.nodes[0].source, { owner: "alice", repository: "notes", branch: "main", path: "notes/idea.md" });\n  assert.equal(graph.edges[0].source, UUID_A);\n  assert.equal(graph.edges[0].target, UUID_B);
   assert.equal("body" in graph.nodes[0], false);
   assert.equal("markdown" in graph.nodes[0], false);
 });
@@ -159,4 +159,81 @@ Body`
   assert.equal(graph.nodes.length, 1);
   assert.equal(invalid.length, 1);
   assert.match(invalid[0].errors[0].message, /duplicate Note UUID/);
+});
+
+test("uses UUID as Node ID while preserving source identity after a path move", () => {
+  const record = path => ({
+    owner: "alice",
+    repository: "notes",
+    branch: "main",
+    path,
+    markdown: `---
+id: "${UUID_A}"
+title: Moved Note
+author: Alice
+type: interpretation
+date: 2026-12-17
+---
+Body`
+  });
+
+  const first = buildPublicGraph([record("notes/old-location.md")]);
+  const moved = buildPublicGraph([record("archive/new-location.md")]);
+
+  assert.equal(first.nodes[0].id, UUID_A);
+  assert.equal(moved.nodes[0].id, UUID_A);
+  assert.notDeepEqual(first.nodes[0].source, moved.nodes[0].source);
+});
+
+test("does not resolve links to a Note with a duplicate UUID", () => {
+  const invalid = [];
+  const graph = buildPublicGraph([
+    {
+      owner: "alice",
+      repository: "notes",
+      branch: "main",
+      path: "notes/source.md",
+      markdown: `---
+id: "${UUID_B}"
+title: Source
+author: Alice
+type: connection
+date: 2026-12-17
+---
+[Target](https://github.com/bob/notes/blob/main/notes/target.md)`
+    },
+    {
+      owner: "bob",
+      repository: "notes",
+      branch: "main",
+      path: "notes/target.md",
+      markdown: `---
+id: "${UUID_A}"
+title: Target
+author: Bob
+type: interpretation
+date: 2026-12-17
+---
+Target body`
+    },
+    {
+      owner: "carol",
+      repository: "notes",
+      branch: "main",
+      path: "notes/duplicate.md",
+      markdown: `---
+id: "${UUID_A}"
+title: Duplicate
+author: Carol
+type: interpretation
+date: 2026-12-17
+---
+Duplicate body`
+    }
+  ], { onInvalid: issue => invalid.push(issue) });
+
+  assert.equal(graph.nodes.length, 2);
+  assert.equal(graph.edges[0].resolved, true);
+  assert.equal(graph.edges[0].target, UUID_A);
+  assert.equal(invalid.length, 1);
 });
