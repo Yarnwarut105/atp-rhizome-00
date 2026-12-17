@@ -22,10 +22,6 @@ function isSafeNoteDirectory(path) {
 }
 
 async function getOwnedPublicRepository(accessToken, username, name) {
-    value.toLowerCase() !== ".atp-rhizome.yml";
-}
-
-async function getOwnedPublicRepository(accessToken, username, name) {
   if (!isValidRepositoryName(name)) return null;
   const { response, result } = await githubRequest(
     `${GITHUB_API}/repos/${encodeURIComponent(username)}/${encodeURIComponent(name)}`,
