@@ -72,3 +72,28 @@ body {
   color: #aab3c2;
   border-top: 1px solid #303642;
 }
+
+
+#node-metadata,
+#node-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#node-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+#node-links a {
+  color: #90caf9;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
