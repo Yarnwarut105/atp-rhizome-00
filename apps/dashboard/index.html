@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f5f1" />
+  <title>My Rhizome — ATP Rhizome</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="ATP Rhizome home">
+      <span class="brand-mark">A</span>
+      <span>ATP Rhizome</span>
+    </a>
+    <a class="quiet-link" href="../viewer/index.html">Explore the graph ↗</a>
+  </header>
+
+  <main class="page-shell">
+    <section class="welcome">
+      <p class="eyebrow">YOUR SPACE FOR CONNECTING IDEAS</p>
+      <h1>My Rhizome</h1>
+      <p class="intro">พื้นที่ส่วนตัวสำหรับอ่าน เขียน และเชื่อมโยงความคิดของคุณกับชุมชน ATP Rhizome</p>
+    </section>
+
+    <section id="signed-out" class="panel signed-out" hidden>
+      <div class="illustration" aria-hidden="true">✳</div>
+      <h2>เริ่มต้นพื้นที่ความคิดของคุณ</h2>
+      <p>เข้าสู่ระบบด้วย GitHub เพื่อดูพื้นที่ของคุณและสร้าง Repository สำหรับ Notes</p>
+      <button id="login-button" class="button primary" type="button">เข้าสู่ระบบด้วย GitHub</button>
+      <p class="small-note">คุณยังคงเป็นเจ้าของ Repository และ Notes ของตัวเอง</p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="profile-row">
+        <div>
+          <p class="eyebrow">SIGNED IN AS</p>
+          <h2 id="profile-name">GitHub member</h2>
+          <p id="profile-handle" class="muted"></p>
+        </div>
+        <button id="logout-button" class="button secondary" type="button">ออกจากระบบ</button>
+      </div>
+
+      <section id="installation-panel" class="notice" hidden>
+        <div>
+          <h3>เชื่อมต่อ GitHub App</h3>
+          <p>ติดตั้ง ATP Rhizome App เพื่ออนุญาตให้สร้างพื้นที่ Repository จาก Template ได้สะดวกขึ้น</p>
+        </div>
+        <a id="install-link" class="button primary" href="#" target="_blank" rel="noopener noreferrer">ติดตั้ง GitHub App</a>
+      </section>
+
+      <section class="content-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR PUBLIC NOTES SPACES</p>
+            <h2>พื้นที่ของฉัน</h2>
+          </div>
+          <button id="refresh-button" class="button secondary" type="button">รีเฟรช</button>
+        </div>
+        <div id="repository-list" class="repository-grid" aria-live="polite">
+          <p class="muted">กำลังโหลด Repository…</p>
+        </div>
+      </section>
+
+      <section class="content-section create-section">
+        <p class="eyebrow">START A NEW SPACE</p>
+        <h2>สร้างพื้นที่ใหม่</h2>
+        <p class="muted">ระบบจะสร้าง Public Repository จาก Template และเพิ่มเข้าระบบค้นพบของ ATP Rhizome ให้อัตโนมัติ</p>
+        <form id="create-form" class="create-form">
+          <label for="repository-name">ชื่อ Repository</label>
+          <div class="form-row">
+            <input id="repository-name" name="name" type="text" minlength="1" maxlength="100" pattern="[A-Za-z0-9_.-]+" placeholder="เช่น my-deleuze-notes" autocomplete="off" required />
+            <button id="create-button" class="button primary" type="submit">สร้างพื้นที่</button>
+          </div>
+          <p class="small-note">Repository จะเป็นสาธารณะ เพื่อให้ Notes ที่เผยแพร่เชื่อมต่อกับกราฟรวมได้</p>
+          <p id="form-message" class="form-message" role="status"></p>
+        </form>
+      </section>
+    </section>
+
+    <p id="page-status" class="page-status" role="status"></p>
+  </main>
+
+  <footer class="footer">
+    <span>ATP Rhizome</span>
+    <span>Ideas grow through connection.</span>
+  </footer>
+  <script type="module" src="./dashboard.js"></script>
+</body>
+</html>
