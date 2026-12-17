@@ -140,7 +140,7 @@ async function handleConfirmOnboarding(req, res) {
       }
     }
 
-    const manifestText = "version: 1\\nnote_paths:\\n" + normalized.map(path => "  - " + (/[\\s:#]/.test(path) ? JSON.stringify(path) : path) + "/\\n").join("");
+    const manifestText = "version: 1\\nnote_paths:\\n" + normalized.map(path => "  - " + (/[\\s:#]/.test(path) ? JSON.stringify(path + "/") : path + "/") + "\\n").join("");
     const contentResult = await githubRequest(base + "/contents/.atp-rhizome.yml", accessToken, "PUT", {
       message: "Join ATP Rhizome: declare Note directories",
       content: Buffer.from(manifestText, "utf8").toString("base64"),
