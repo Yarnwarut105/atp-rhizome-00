@@ -204,3 +204,19 @@ The Hub Aggregator reads `.atp-rhizome.yml` from the repository root before retr
 Each path must be repository-relative and must not contain absolute paths, backslashes, empty segments, `.`, `..`, or a `.git` segment. Duplicate and nested/overlapping paths are rejected to prevent ambiguous or duplicate scanning. Only Markdown files whose paths are beneath a declared directory are retrieved; directory matching uses a slash boundary, so `notes-extra/` does not match `notes/`.
 
 A repository with a missing or invalid manifest is skipped and reported in the workflow log. There is no implicit fixed-`notes/` fallback. The official template declares `notes/` in its root manifest. Invalid individual Note files continue to be reported and skipped by the graph builder without stopping the full graph build.
+
+
+## Existing repository onboarding implementation
+
+The Dashboard provides an explicit onboarding flow for an existing public repository owned by the signed-in GitHub user:
+
+1. The participant enters the repository name. The backend verifies the repository through the authenticated GitHub API and confirms that it is public and owned by the signed-in account.
+2. The backend checks that a root `.atp-rhizome.yml` does not already exist, then inspects the repository tree and returns directories containing Markdown files.
+3. The participant selects the Note directories. The UI displays the Markdown file count for each candidate directory.
+4. The participant reviews the selected paths and checks a separate consent control before confirming.
+5. The backend repeats repository ownership, visibility, manifest absence, and selected-directory checks. It rejects unsafe paths and overlapping selections.
+6. After confirmation, the backend writes the manifest and adds the `atp-rhizome` topic while preserving existing repository topics. It does not move or rewrite existing Note files.
+
+The inspection endpoint is read-only. The confirmation endpoint requires a same-origin request and an explicit `confirm: true` value. If writing the manifest succeeds but topic configuration fails, the API reports the partial result instead of claiming onboarding completed.
+
+The GitHub App user token must have the repository Contents write permission to create the manifest and Administration write permission to configure repository topics. These permissions must be configured and approved in the GitHub App; the flow must not silently broaden access through an unrelated OAuth scope. The current implementation is covered by mocked API tests. Live GitHub App permission behavior and browser deployment still require verification.
