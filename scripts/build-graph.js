@@ -1,0 +1,234 @@
+import { writeFile } from "node:fs/promises";
+import { parseNote } from "../packages/core/parse.js";
+
+const API = "https://api.github.com";
+const NOTE_DIR = "notes/";
+
+function encodePath(path) {
+  return path.split("/").map(part => encodeURIComponent(part)).join("/");
+}
+
+export function canonicalizeGitHubNoteUrl(value) {
+  if (typeof value !== "string") return null;
+  let url;
+  try { url = new URL(value); } catch { return null; }
+
+  const parts = url.pathname.split("/").filter(Boolean);
+  let owner;
+  let repository;
+  let notePath;
+
+  if (url.hostname === "github.com" && parts.length >= 5 && parts[2] === "blob") {
+    owner = parts[0];
+    repository = parts[1];
+    notePath = parts.slice(4).join("/");
+  } else if (url.hostname === "raw.githubusercontent.com" && parts.length >= 4) {
+    owner = parts[0];
+    repository = parts[1];
+    notePath = parts.slice(3).join("/");
+  } else {
+    return null;
+  }
+
+  if (!owner || !repository || !notePath || !/\.(md|markdown)$/i.test(notePath)) {
+    return null;
+  }
+
+  try { notePath = decodeURIComponent(notePath); } catch { return null; }
+  return owner.toLowerCase() + "/" + repository.toLowerCase() + ":" + notePath;
+}
+
+export function extractGitHubNoteLinks(markdown) {
+  if (typeof markdown !== "string") throw new TypeError("markdown must be a string");
+  const links = [];
+  const pattern = /\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g;
+
+  for (const match of markdown.matchAll(pattern)) {
+    const url = match[1].replace(/&amp;/g, "&");
+    const targetId = canonicalizeGitHubNoteUrl(url);
+    if (targetId) links.push({ url, targetId });
+  }
+  return links;
+}
+
+function selectMetadata(metadata, path) {
+  const filename = path.split("/").at(-1).replace(/\.(md|markdown)$/i, "");
+  const selected = {};
+  for (const key of ["title", "author", "type", "status", "tags"]) {
+    const value = metadata[key];
+    if (typeof value === "string" || Array.isArray(value)) selected[key] = value;
+  }
+  if (!selected.title) selected.title = filename;
+  return selected;
+}
+
+export function buildPublicGraph(records) {
+  if (!Array.isArray(records)) throw new TypeError("records must be an array");
+
+  const nodes = [];
+  const pendingEdges = [];
+
+  for (const record of records) {
+    if (!record || typeof record.owner !== "string" ||
+      typeof record.repository !== "string" || typeof record.branch !== "string" ||
+      typeof record.path !== "string" || typeof record.markdown !== "string") {
+      throw new TypeError("Invalid note record");
+    }
+
+    const parsed = parseNote(record.markdown);
+    if (String(parsed.metadata.status ?? "").toLowerCase() === "draft") continue;
+
+    const owner = record.owner;
+    const repository = record.repository;
+    const branch = record.branch;
+    const path = record.path;
+    const id = owner.toLowerCase() + "/" + repository.toLowerCase() + ":" + path;
+    const encodedBranch = encodeURIComponent(branch);
+    const encodedFilePath = encodePath(path);
+
+    nodes.push({
+      id,
+      metadata: selectMetadata(parsed.metadata, path),
+      repository: owner + "/" + repository,
+      noteUrl: "https://github.com/" + owner + "/" + repository +
+        "/blob/" + encodedBranch + "/" + encodedFilePath,
+      rawUrl: "https://raw.githubusercontent.com/" + owner + "/" + repository +
+        "/" + encodedBranch + "/" + encodedFilePath
+    });
+
+    for (const link of extractGitHubNoteLinks(parsed.body)) {
+      pendingEdges.push({
+        source: id,
+        targetId: link.targetId,
+        targetUrl: link.url
+      });
+    }
+  }
+
+  const knownIds = new Set(nodes.map(node => node.id));
+  const edges = pendingEdges.map(edge => {
+    const resolved = knownIds.has(edge.targetId);
+    return {
+      source: edge.source,
+      target: resolved ? edge.targetId : null,
+      targetTitle: edge.targetId.split(":").at(-1).split("/").at(-1),
+      targetUrl: edge.targetUrl,
+      resolved
+    };
+  });
+
+  return {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    nodes,
+    edges
+  };
+}
+
+async function requestJson(url, token) {
+  const response = await fetch(url, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28"
+    }
+  });
+  if (!response.ok) {
+    throw new Error("GitHub API request failed (" + response.status + "): " + url);
+  }
+  return response.json();
+}
+
+async function discoverRepositories(token) {
+  const repositories = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const url = new URL(API + "/search/repositories");
+    url.searchParams.set("q", "topic:atp-rhizome");
+    url.searchParams.set("per_page", "100");
+    url.searchParams.set("page", String(page));
+    url.searchParams.set("sort", "updated");
+
+    const result = await requestJson(url, token);
+    const items = Array.isArray(result.items) ? result.items : [];
+    repositories.push(...items);
+    if (items.length < 100) break;
+  }
+
+  return repositories.filter(repo =>
+    repo && repo.private === false && repo.archived !== true &&
+    repo.owner && typeof repo.owner.login === "string" &&
+    typeof repo.default_branch === "string"
+  );
+}
+
+async function retrieveNotes(repository, token) {
+  const owner = repository.owner.login;
+  const name = repository.name;
+  const branch = repository.default_branch;
+  const treeUrl = API + "/repos/" + owner + "/" + name +
+    "/git/trees/" + encodeURIComponent(branch) + "?recursive=1";
+  const tree = await requestJson(treeUrl, token);
+
+  if (tree.truncated) {
+    throw new Error("Repository tree is truncated: " + owner + "/" + name);
+  }
+
+  const files = (tree.tree ?? []).filter(file =>
+    file.type === "blob" && typeof file.path === "string" &&
+    file.path.startsWith(NOTE_DIR) && /\.(md|markdown)$/i.test(file.path)
+  );
+
+  const records = [];
+  for (let start = 0; start < files.length; start += 8) {
+    const batch = files.slice(start, start + 8);
+    const contents = await Promise.all(batch.map(async file => {
+      const url = "https://raw.githubusercontent.com/" + owner + "/" + name +
+        "/" + encodeURIComponent(branch) + "/" + encodePath(file.path);
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error("Unable to retrieve " + owner + "/" + name + "/" + file.path);
+      }
+      return {
+        owner,
+        repository: name,
+        branch,
+        path: file.path,
+        markdown: await response.text()
+      };
+    }));
+    records.push(...contents);
+  }
+  return records;
+}
+
+async function main() {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) throw new Error("GITHUB_TOKEN is required");
+
+  const repositories = await discoverRepositories(token);
+  const records = [];
+
+  for (const repository of repositories) {
+    const notes = await retrieveNotes(repository, token);
+    records.push(...notes);
+    process.stdout.write("Read " + notes.length + " Notes from " + repository.full_name + "\n");
+  }
+
+  const graph = buildPublicGraph(records);
+  await writeFile(
+    "apps/viewer/graph-data.json",
+    JSON.stringify(graph, null, 2) + "\n",
+    "utf8"
+  );
+
+  process.stdout.write(
+    "Graph generated: " + graph.nodes.length + " nodes, " + graph.edges.length + " links\n"
+  );
+}
+
+if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).href) {
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
