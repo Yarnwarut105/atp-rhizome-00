@@ -1,9 +1,9 @@
 import { writeFile } from "node:fs/promises";
 import { parseNote } from "../packages/core/parse.js";
 import { validateNote, validateUniqueNoteIds } from "../packages/core/validate-note.js";
+import { parseRepositoryManifest, isPathWithinNoteDirectories } from "../packages/core/parse-manifest.js";
 
 const API = "https://api.github.com";
-const NOTE_DIR = "notes/";
 
 function encodePath(path) {
   return path.split("/").map(part => encodeURIComponent(part)).join("/");
@@ -200,6 +200,25 @@ async function retrieveNotes(repository, token) {
   const owner = repository.owner.login;
   const name = repository.name;
   const branch = repository.default_branch;
+  const manifestUrl = "https://raw.githubusercontent.com/" + owner + "/" + name +
+    "/" + encodeURIComponent(branch) + "/.atp-rhizome.yml";
+  const manifestResponse = await fetch(manifestUrl);
+
+  if (manifestResponse.status === 404) {
+    console.warn("Skipped repository without .atp-rhizome.yml: " + owner + "/" + name);
+    return [];
+  }
+  if (!manifestResponse.ok) {
+    throw new Error("Unable to retrieve repository manifest: " + owner + "/" + name);
+  }
+
+  const manifest = parseRepositoryManifest(await manifestResponse.text());
+  if (!manifest.valid) {
+    console.warn("Skipped repository with invalid manifest " + owner + "/" + name,
+      manifest.errors.join("; "));
+    return [];
+  }
+
   const treeUrl = API + "/repos/" + owner + "/" + name +
     "/git/trees/" + encodeURIComponent(branch) + "?recursive=1";
   const tree = await requestJson(treeUrl, token);
@@ -210,7 +229,8 @@ async function retrieveNotes(repository, token) {
 
   const files = (tree.tree ?? []).filter(file =>
     file.type === "blob" && typeof file.path === "string" &&
-    file.path.startsWith(NOTE_DIR) && /\.(md|markdown)$/i.test(file.path)
+    isPathWithinNoteDirectories(file.path, manifest.notePaths) &&
+    /\.(md|markdown)$/i.test(file.path)
   );
 
   const records = [];
