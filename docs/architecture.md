@@ -120,8 +120,10 @@ The Hub publishes metadata and link structure, not Note bodies. Participants are
 | `scripts/build-graph.js` | Discover repositories and build metadata-only graph | Implemented; workflow previously verified with an empty discovery result |
 | `.github/workflows/build-graph.yml` | Scheduled/manual graph generation | Implemented |
 | `apps/viewer/` | Public 3D graph and lazy Note loading | Prototype; browser verification pending |
-| `apps/server/` | GitHub App authentication, session routes, and repository provisioning API | Partial prototype; in-memory sessions are not production-ready |
+| `apps/server/` | GitHub App authentication, session routes, repository discovery, and provisioning API | Partial prototype; in-memory sessions are not production-ready |
+| `GET /api/repositories` | List the signed-in user's public repositories tagged `atp-rhizome` | Implemented with mocked GitHub API tests |
 | `POST /api/repositories` | Create a public participant repository from the template and configure its discovery topic | Implemented with mocked GitHub API tests; live GitHub App permissions and deployment are not verified |
+| `apps/dashboard/` | My Rhizome sign-in state, repository list, repository creation, and logout UI | Initial frontend prototype; same-origin deployment and live OAuth flow remain unverified |
 | Topic setup | Add the discovery topic automatically | Implemented in the provisioning route; requires the GitHub App's Administration write permission |
 | Web Note editor | Create and update Notes through the backend | Planned |
 | Durable session storage | Persist sessions and protect expiring tokens | Required before deployment |
@@ -142,6 +144,7 @@ The Hub publishes metadata and link structure, not Note bodies. Participants are
 - A participant can authorize GitHub and create a personal repository from the template without manually using GitHub's repository-creation UI.
 - The participant explicitly confirms the repository name and public visibility before creation.
 - The service configures the discovery topic without requiring the participant to edit repository settings.
+- An authenticated participant can see their participating repositories and create a new public repository through My Rhizome.
 - An authenticated participant can create, edit, and publish a Note through the website.
 - Note writes are committed to the participant's own repository; the backend does not become the canonical Note store.
 - A participant cannot write to another user's repository by changing a client-supplied repository name or path.
@@ -150,3 +153,12 @@ The Hub publishes metadata and link structure, not Note bodies. Participants are
 - Direct GitHub Markdown links produce resolved edges when the target Note is discovered.
 - Unknown targets remain unresolved without breaking the build.
 - Automated tests pass and the graph workflow completes successfully.
+
+
+## My Rhizome dashboard
+
+The initial dashboard is located at `apps/dashboard/`. It provides GitHub sign-in entry, authenticated user identity, a list of the user's public repositories tagged with `atp-rhizome`, repository creation from the official template, GitHub App installation entry, and logout.
+
+The dashboard calls the same-origin API routes `/api/auth/me`, `/api/github/auth`, `/api/github/app`, `/api/repositories`, and `/api/auth/logout`. Successful OAuth and GitHub App installation callbacks return the browser to `/dashboard/index.html`.
+
+This is an initial frontend/API integration prototype. The backend currently stores sessions in process memory, the GitHub App must be configured with correct callback URLs and permissions, and the dashboard must be deployed on the same origin as the API (or be configured with an explicit secure cross-origin API setup) before live use. The Note editor is not included yet.
