@@ -13,7 +13,7 @@ function createFetchMock({ isPrivate = false, truncated = false } = {}) {
         "title: First Note",
         "author: Reader",
         "---",
-        "A connection to [Second Note](https://github.com/reader/notes/blob/main/notes/second.md)."
+        "A connection to [Second Note](./second.md) and [Second Note again](https://github.com/reader/notes/blob/main/notes/second.md)."
       ].join("\n")
     },
     {
