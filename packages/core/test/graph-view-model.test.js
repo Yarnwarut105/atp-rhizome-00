@@ -162,3 +162,27 @@ test("supports nodes without metadata and body", () => {
   assert.equal(result.nodes[0].label, "a");
 });
 
+
+test("preserves stable source references and URLs", () => {
+  const source = {
+    owner: "alice",
+    repository: "notes",
+    branch: "main",
+    path: "reading/idea.md"
+  };
+  const result = createGraphViewModel({
+    nodes: [{
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      metadata: { title: "Idea" },
+      source,
+      repository: "alice/notes",
+      noteUrl: "https://github.com/alice/notes/blob/main/reading/idea.md",
+      rawUrl: "https://raw.githubusercontent.com/alice/notes/main/reading/idea.md"
+    }],
+    edges: []
+  });
+
+  assert.deepEqual(result.nodes[0].source, source);
+  assert.equal(result.nodes[0].repository, "alice/notes");
+  assert.equal(result.nodes[0].rawUrl.endsWith("reading/idea.md"), true);
+});
