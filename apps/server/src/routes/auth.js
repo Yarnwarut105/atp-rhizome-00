@@ -206,19 +206,15 @@ async function handleCallback(req, res) {
       token.accessToken
     );
 
-    sendJson(res, 200, {
-      status: "authenticated",
-      user: {
-        id: user.id,
-        username: user.username,
-        name: user.name,
-        avatarUrl: user.avatarUrl,
-        profileUrl: user.profileUrl
-      }
-    }, [
-      clearOAuthCookie(),
-      createUserCookie(userSession.sessionId)
-    ]);
+    res.writeHead(303, {
+      Location: "/dashboard/index.html",
+      "Set-Cookie": [
+        clearOAuthCookie(),
+        createUserCookie(userSession.sessionId)
+      ],
+      "Cache-Control": "no-store"
+    });
+    res.end();
   } catch {
     sendJson(res, 502, {
       error: {
