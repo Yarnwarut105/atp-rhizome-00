@@ -7,6 +7,176 @@ import { getGitHubAppPublicConfig } from "../integrations/github/github-app.js";
 import { userCanAccessInstallation } from "../integrations/github/installation.js";
 
 const CREATE_REPOSITORY_PATH = "/api/repositories";
+const ONBOARD_INSPECT_PATH = "/api/repositories/onboard/inspect";
+const ONBOARD_CONFIRM_PATH = "/api/repositories/onboard";
+
+function isSafeNoteDirectory(path) {
+  if (typeof path !== "string" || !path.trim()) return false;
+  const value = path.trim().replace(/\\/$/, "");
+  const parts = value.split("/");
+  return !value.startsWith("/") && !value.includes("\\\\") &&
+    parts.every(part => part && part !== "." && part !== ".." && part.toLowerCase() !== ".git") &&
+    value.toLowerCase() !== ".atp-rhizome.yml";
+}
+
+async function getOwnedPublicRepository(accessToken, username, name) {
+  if (!isValidRepositoryName(name)) return null;
+  const { response, result } = await githubRequest(
+    `${GITHUB_API}/repos/${encodeURIComponent(username)}/${encodeURIComponent(name)}`,
+    accessToken, "GET"
+  );
+  if (!response.ok || !result || result.private !== false ||
+      result.owner?.login?.toLowerCase() !== username.toLowerCase()) return null;
+  return result;
+}
+
+async function handleInspectOnboarding(req, res) {
+  const sessionId = getCookie(req, USER_COOKIE);
+  const session = getUserSession(sessionId);
+  const accessToken = getUserAccessToken(sessionId);
+  if (!session || !accessToken) {
+    sendJson(res, 401, { error: { code: "AUTHENTICATION_REQUIRED", message: "Please connect your GitHub account first" } });
+    return true;
+  }
+  let body;
+  try { body = await readJsonBody(req); }
+  catch { sendJson(res, 400, { error: { code: "INVALID_REQUEST_BODY", message: "A valid JSON body is required" } }); return true; }
+
+  try {
+    const repository = await getOwnedPublicRepository(accessToken, session.user.username, body.name);
+    if (!repository) {
+      sendJson(res, 404, { error: { code: "REPOSITORY_NOT_AVAILABLE", message: "ไม่พบ Public Repository ที่คุณเป็นเจ้าของ" } });
+      return true;
+    }
+    const manifestUrl = `${GITHUB_API}/repos/${encodeURIComponent(session.user.username)}/${encodeURIComponent(repository.name)}/contents/.atp-rhizome.yml`;
+    const manifest = await githubRequest(manifestUrl, accessToken, "GET");
+    if (manifest.response.ok) {
+      sendJson(res, 409, { error: { code: "MANIFEST_ALREADY_EXISTS", message: "Repository นี้มี .atp-rhizome.yml อยู่แล้ว" } });
+      return true;
+    }
+    if (manifest.response.status !== 404) throw new Error("Unable to check repository manifest");
+
+    const treeUrl = `${GITHUB_API}/repos/${encodeURIComponent(session.user.username)}/${encodeURIComponent(repository.name)}/git/trees/${encodeURIComponent(repository.default_branch)}?recursive=1`;
+    const treeResult = await githubRequest(treeUrl, accessToken, "GET");
+    if (!treeResult.response.ok || treeResult.result?.truncated) throw new Error("Unable to inspect repository tree");
+    const entries = treeResult.result.tree ?? [];
+    const directories = new Set();
+    for (const entry of entries) {
+      if (entry.type !== "blob" || typeof entry.path !== "string" || !/\\.(md|markdown)$/i.test(entry.path)) continue;
+      const parts = entry.path.split("/");
+      for (let i = 1; i < parts.length; i += 1) directories.add(parts.slice(0, i).join("/"));
+    }
+    const candidates = [...directories].sort().map(path => ({
+      path,
+      markdownFiles: entries.filter(entry => entry.type === "blob" &&
+        typeof entry.path === "string" && entry.path.startsWith(path + "/") &&
+        /\\.(md|markdown)$/i.test(entry.path)).length
+    })).filter(item => item.markdownFiles > 0);
+    sendJson(res, 200, {
+      repository: { name: repository.name, fullName: repository.full_name, url: repository.html_url, defaultBranch: repository.default_branch },
+      directories: candidates
+    });
+  } catch {
+    sendJson(res, 502, { error: { code: "REPOSITORY_INSPECTION_FAILED", message: "ไม่สามารถตรวจสอบโครงสร้าง Repository ได้ในขณะนี้" } });
+  }
+  return true;
+}
+
+async function handleConfirmOnboarding(req, res) {
+  if (!validateRequestOrigin(req)) {
+    sendJson(res, 403, { error: { code: "CSRF_VALIDATION_FAILED", message: "Request origin is not allowed" } });
+    return true;
+  }
+  const sessionId = getCookie(req, USER_COOKIE);
+  const session = getUserSession(sessionId);
+  const accessToken = getUserAccessToken(sessionId);
+  if (!session || !accessToken) {
+    sendJson(res, 401, { error: { code: "AUTHENTICATION_REQUIRED", message: "Please connect your GitHub account first" } });
+    return true;
+  }
+  let body;
+  try { body = await readJsonBody(req); }
+  catch { sendJson(res, 400, { error: { code: "INVALID_REQUEST_BODY", message: "A valid JSON body is required" } }); return true; }
+
+  const paths = body.notePaths;
+  if (body.confirm !== true || !Array.isArray(paths) || paths.length === 0 ||
+      paths.length > 30 || paths.some(path => !isSafeNoteDirectory(path)) ||
+      new Set(paths).size !== paths.length) {
+    sendJson(res, 400, { error: { code: "INVALID_ONBOARDING_SELECTION", message: "กรุณาเลือกโฟลเดอร์ Note และยืนยันการเปลี่ยนแปลง" } });
+    return true;
+  }
+
+  try {
+    const repository = await getOwnedPublicRepository(accessToken, session.user.username, body.name);
+    if (!repository) {
+      sendJson(res, 404, { error: { code: "REPOSITORY_NOT_AVAILABLE", message: "ไม่พบ Public Repository ที่คุณเป็นเจ้าของ" } });
+      return true;
+    }
+    const base = `${GITHUB_API}/repos/${encodeURIComponent(session.user.username)}/${encodeURIComponent(repository.name)}`;
+    const manifestCheck = await githubRequest(base + "/contents/.atp-rhizome.yml", accessToken, "GET");
+    if (manifestCheck.response.status !== 404) {
+      sendJson(res, 409, { error: { code: "MANIFEST_STATE_CHANGED", message: "Manifest มีอยู่แล้วหรือไม่สามารถตรวจสอบได้ กรุณาตรวจสอบ Repository ใหม่" } });
+      return true;
+    }
+    const treeCheck = await githubRequest(base + "/git/trees/" + encodeURIComponent(repository.default_branch) + "?recursive=1", accessToken, "GET");
+    if (!treeCheck.response.ok || treeCheck.result?.truncated) throw new Error("Unable to verify selected directories");
+    const entries = treeCheck.result.tree ?? [];
+    for (const path of paths) {
+      const hasMarkdown = entries.some(entry => entry.type === "blob" &&
+        typeof entry.path === "string" && entry.path.startsWith(path.replace(/\\/$/, "") + "/") &&
+        /\\.(md|markdown)$/i.test(entry.path));
+      if (!hasMarkdown) {
+        sendJson(res, 400, { error: { code: "NOTE_DIRECTORY_CHANGED", message: `ไม่พบไฟล์ Markdown ในโฟลเดอร์ ${path}` } });
+        return true;
+      }
+    }
+
+    const normalized = paths.map(path => path.trim().replace(/\\/$/, ""));
+    const sorted = [...normalized].sort();
+    for (let i = 0; i < sorted.length; i += 1) {
+      if (sorted.some((other, j) => j !== i && other.startsWith(sorted[i] + "/"))) {
+        sendJson(res, 400, { error: { code: "OVERLAPPING_NOTE_PATHS", message: "ไม่สามารถเลือกโฟลเดอร์ที่ซ้อนทับกันได้" } });
+        return true;
+      }
+    }
+
+    const manifestText = "version: 1\\nnote_paths:\\n" + normalized.map(path => "  - " + (/[\\s:#]/.test(path) ? JSON.stringify(path) : path) + "/\\n").join("");
+    const contentResult = await githubRequest(base + "/contents/.atp-rhizome.yml", accessToken, "PUT", {
+      message: "Join ATP Rhizome: declare Note directories",
+      content: Buffer.from(manifestText, "utf8").toString("base64"),
+      branch: repository.default_branch
+    });
+    if (!contentResult.response.ok) {
+      const error = new Error("Unable to create repository manifest");
+      error.status = contentResult.response.status;
+      throw error;
+    }
+
+    const topicUrl = base + "/topics";
+    const existingTopics = Array.isArray(repository.topics) ? repository.topics : [];
+    const topicResult = await githubRequest(topicUrl, accessToken, "PUT", {
+      names: [...new Set([...existingTopics, "atp-rhizome"])]
+    });
+    sendJson(res, topicResult.response.ok ? 200 : 207, {
+      status: topicResult.response.ok ? "repository_onboarded" : "manifest_created_topic_failed",
+      repository: { fullName: repository.full_name, url: repository.html_url },
+      manifestCreated: true,
+      topicConfigured: topicResult.response.ok,
+      warning: topicResult.response.ok ? null : "Manifest ถูกสร้างแล้ว แต่เพิ่ม Topic ไม่สำเร็จ กรุณาเพิ่ม atp-rhizome ใน Repository Settings"
+    });
+  } catch (error) {
+    sendJson(res, error.status === 403 ? 403 : 502, {
+      error: {
+        code: error.status === 403 ? "GITHUB_WRITE_PERMISSION_REQUIRED" : "REPOSITORY_ONBOARDING_FAILED",
+        message: error.status === 403
+          ? "GitHub ไม่อนุญาตให้เขียนไฟล์หรือ Topic กรุณาอนุญาตสิทธิ์ public repository write แล้วเข้าสู่ระบบใหม่"
+          : "ไม่สามารถเพิ่ม Repository เข้าร่วมได้ กรุณาตรวจสอบสิทธิ์และลองอีกครั้ง"
+      }
+    });
+  }
+  return true;
+}
+
 const USER_COOKIE = "atp_session";
 const GITHUB_API = "https://api.github.com";
 const API_VERSION = "2022-11-28";
@@ -422,6 +592,12 @@ async function handleCreateRepository(req, res) {
 
 export function handleRepositoryRoutes(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
+  if (req.method === "POST" && url.pathname === ONBOARD_INSPECT_PATH) {
+    return handleInspectOnboarding(req, res);
+  }
+  if (req.method === "POST" && url.pathname === ONBOARD_CONFIRM_PATH) {
+    return handleConfirmOnboarding(req, res);
+  }
   if (
     req.method === "GET" &&
     url.pathname === CREATE_REPOSITORY_PATH
