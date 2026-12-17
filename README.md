@@ -24,6 +24,10 @@ You do not need to know Git or GitHub to participate. ATP Rhizome provides the r
 
 The parser, graph builder, graph data pipeline, and 3D Viewer prototype already exist. An initial My Rhizome dashboard is now available in `apps/dashboard/`, with GitHub sign-in entry, participating repository listing, repository creation, and logout UI. The backend repository listing and creation endpoints pass mocked GitHub API tests. Live GitHub App configuration, secure durable sessions, same-origin deployment, and the website Note editor remain to be completed.
 
+## Member dashboard
+
+The initial My Rhizome frontend is in [`apps/dashboard/`](apps/dashboard/). It is a development prototype and requires the API and GitHub App configuration described in the architecture document before live use.
+
 ## Project documents
 
 - [Software architecture](docs/architecture.md)
