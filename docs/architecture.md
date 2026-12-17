@@ -8,29 +8,29 @@ The GitHub repository is the source of truth. The Hub does not store user accoun
 
 ## MVP architecture
 
-1. **Personal repositories** — each participant creates a repository from the ATP Rhizome template and stores published Notes under \`notes/\`.
-2. **Markdown** — each Note is a Markdown file with YAML-style frontmatter. A Note may use \`status: draft\`; draft Notes are excluded from the public graph.
-3. **Direct links** — cross-repository links are ordinary Markdown links to GitHub \`blob\` URLs. Automatic title lookup and link resolution are out of scope.
-4. **Discovery** — participating public repositories add the GitHub topic \`atp-rhizome\`.
-5. **Hub Aggregator** — GitHub Actions discovers repositories by topic, reads Markdown files under \`notes/\`, extracts metadata and direct Note links, and generates \`apps/viewer/graph-data.json\`.
+1. **Personal repositories** — each participant creates a repository from the ATP Rhizome template and stores published Notes under `notes/`.
+2. **Markdown** — each Note is a Markdown file with YAML-style frontmatter. A Note may use `status: draft`; draft Notes are excluded from the public graph.
+3. **Direct links** — cross-repository links are ordinary Markdown links to GitHub `blob` URLs. Automatic title lookup and link resolution are out of scope.
+4. **Discovery** — participating public repositories add the GitHub topic `atp-rhizome`.
+5. **Hub Aggregator** — GitHub Actions discovers repositories by topic, reads Markdown files under `notes/`, extracts metadata and direct Note links, and generates `apps/viewer/graph-data.json`.
 6. **Static Viewer** — GitHub Pages serves the Viewer and graph JSON. Note bodies are fetched from raw GitHub URLs only after a visitor selects a node.
 
 ## Public graph data contract
 
 The generated graph contains:
 
-- \`schemaVersion\`
-- \`generatedAt\`
-- \`nodes[]\`: stable repository/path ID, selected metadata, repository URL, GitHub Note URL, and raw Markdown URL
-- \`edges[]\`: source ID, resolved target ID (or null), target label, target URL, and resolution status
+- `schemaVersion`
+- `generatedAt`
+- `nodes[]`: stable repository/path ID, selected metadata, repository URL, GitHub Note URL, and raw Markdown URL
+- `edges[]`: source ID, resolved target ID (or null), target label, target URL, and resolution status
 
 The graph must not contain Markdown bodies or full Note text. The Viewer loads Note content on demand after node selection.
 
-A stable Note ID uses the form \`owner/repository:path/to/note.md\`. Repository and owner matching is case-insensitive; file paths remain case-sensitive.
+A stable Note ID uses the form `owner/repository:path/to/note.md`. Repository and owner matching is case-insensitive; file paths remain case-sensitive.
 
 ## Repository participation
 
-A participating repository must be public, have the \`atp-rhizome\` GitHub topic, store published Notes under \`notes/\`, and use \`.md\` or \`.markdown\` extensions.
+A participating repository must be public, have the `atp-rhizome` GitHub topic, store published Notes under `notes/`, and use `.md` or `.markdown` extensions.
 
 The initial MVP discovers up to 1,000 repositories through GitHub repository search. Large or truncated Git Trees responses fail the affected repository rather than silently publishing incomplete data.
 
@@ -38,11 +38,11 @@ The initial MVP discovers up to 1,000 repositories through GitHub repository sea
 
 The MVP recognizes Markdown hyperlinks in the form:
 
-\`[label](https://github.com/owner/repository/blob/branch/notes/file.md)\`
+`[label](https://github.com/owner/repository/blob/branch/notes/file.md)`
 
 Raw GitHub Note URLs are also recognized. A link becomes a resolved graph edge when its target Note is present in the discovered repository set. Otherwise, it remains an unresolved edge with its original URL.
 
-Wikilinks, relative links, automatic title matching, and links to arbitrary non-GitHub services are not part of the cross-repository MVP contract. Branch names containing slashes are not supported by the initial URL parser; use a simple branch name such as \`main\`.
+Wikilinks, relative links, automatic title matching, and links to arbitrary non-GitHub services are not part of the cross-repository MVP contract. Branch names containing slashes are not supported by the initial URL parser; use a simple branch name such as `main`.
 
 ## Performance strategy
 
@@ -61,12 +61,12 @@ The Hub publishes metadata and link structure, not Note bodies. Participants are
 
 | Component | MVP role | Status |
 |---|---|---|
-| \`packages/core/parse.js\` | Parse Note frontmatter and body | Existing |
-| \`packages/core/graph-builder.js\` | Legacy same-repository Wikilink graph | Retained; not used by Hub build |
-| \`scripts/build-graph.js\` | Discover repositories and build metadata-only graph | Planned |
-| \`.github/workflows/build-graph.yml\` | Scheduled/manual graph generation | Planned |
-| \`apps/viewer/\` | Static 3D graph and lazy Note loading | Existing; adaptation required |
-| \`apps/server/\` | Previous OAuth/backend prototype | Deferred; not on MVP runtime path |
+| `packages/core/parse.js` | Parse Note frontmatter and body | Existing |
+| `packages/core/graph-builder.js` | Legacy same-repository Wikilink graph | Retained; not used by Hub build |
+| `scripts/build-graph.js` | Discover repositories and build metadata-only graph | Implemented; CI verification pending |
+| `.github/workflows/build-graph.yml` | Scheduled/manual graph generation | Implemented; CI verification pending |
+| `apps/viewer/` | Static 3D graph and lazy Note loading | Adapted; browser verification pending |
+| `apps/server/` | Previous OAuth/backend prototype | Deferred; not on MVP runtime path |
 
 ## Explicitly deferred
 
@@ -83,7 +83,7 @@ The first template onboarding flow uses GitHub's repository template feature. En
 
 ## Acceptance criteria
 
-- A public repository with topic \`atp-rhizome\` and published Markdown files under \`notes/\` is discovered.
+- A public repository with topic `atp-rhizome` and published Markdown files under `notes/` is discovered.
 - Draft Notes are excluded.
 - Graph nodes contain metadata and URLs, never Note bodies.
 - Direct GitHub Markdown links produce resolved edges when the target Note is discovered.
