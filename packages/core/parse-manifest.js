@@ -35,6 +35,11 @@ export function parseRepositoryManifest(source) {
 
     const key = pair[1];
     const value = pair[2] ?? "";
+    if (key !== "version" && key !== "note_paths") {
+      errors.push(`Line ${index + 1}: unsupported manifest key ${key}`);
+      activeList = null;
+      continue;
+    }
     if (values.has(key)) {
       errors.push(`Line ${index + 1}: duplicate key ${key}`);
       activeList = null;
