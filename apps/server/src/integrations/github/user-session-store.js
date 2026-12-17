@@ -1,4 +1,3 @@
-
 import {
   createHash,
   randomBytes
@@ -79,6 +78,7 @@ export function createUserSession(user, accessToken) {
       username: user.username
     },
     accessToken: accessToken ?? null,
+    installationId: null,
     createdAt: now,
     expiresAt: now + SESSION_TTL_MS
   });
@@ -110,6 +110,34 @@ export function getUserAccessToken(sessionId) {
   }
 
   return session.accessToken;
+}
+
+export function setUserInstallationId(sessionId, installationId) {
+  if (
+    typeof installationId !== "string" ||
+    !/^\d+$/.test(installationId)
+  ) {
+    return false;
+  }
+
+  const session = findActiveSession(sessionId);
+
+  if (!session) {
+    return false;
+  }
+
+  session.installationId = installationId;
+  return true;
+}
+
+export function getUserInstallationId(sessionId) {
+  const session = findActiveSession(sessionId);
+
+  if (!session) {
+    return null;
+  }
+
+  return session.installationId;
 }
 
 export function destroyUserSession(sessionId) {
