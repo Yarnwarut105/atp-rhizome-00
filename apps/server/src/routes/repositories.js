@@ -1,0 +1,316 @@
+import {
+  getUserSession,
+  getUserAccessToken,
+  getUserInstallationId
+} from "../integrations/github/user-session-store.js";
+
+const CREATE_REPOSITORY_PATH = "/api/repositories";
+const USER_COOKIE = "atp_session";
+const GITHUB_API = "https://api.github.com";
+const API_VERSION = "2022-11-28";
+const TEMPLATE_OWNER =
+  process.env.GITHUB_TEMPLATE_OWNER || "Yarnwarut105";
+const TEMPLATE_REPOSITORY =
+  process.env.GITHUB_TEMPLATE_REPOSITORY || "atp-rhizome-template";
+const MAX_BODY_BYTES = 4096;
+
+function getCookie(req, name) {
+  const cookies = (req.headers.cookie ?? "").split(";");
+
+  const cookie = cookies
+    .map(item => item.trim())
+    .find(item => item.startsWith(`${name}=`));
+
+  return cookie ? cookie.slice(name.length + 1) : null;
+}
+
+function sendJson(res, statusCode, body) {
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  });
+
+  res.end(JSON.stringify(body));
+}
+
+function validateRequestOrigin(req) {
+  const allowedOrigin = process.env.APP_ORIGIN;
+  const receivedOrigin = req.headers.origin;
+
+  if (!allowedOrigin || !receivedOrigin) return false;
+
+  try {
+    const configured = new URL(allowedOrigin);
+    const received = new URL(receivedOrigin);
+
+    return (
+      configured.origin === allowedOrigin &&
+      received.origin === receivedOrigin &&
+      configured.origin === received.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  let size = 0;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+
+    if (size > MAX_BODY_BYTES) {
+      const error = new Error("Request body is too large");
+      error.code = "BODY_TOO_LARGE";
+      throw error;
+    }
+
+    chunks.push(chunk);
+  }
+
+  let body;
+
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    const error = new Error("Request body must be valid JSON");
+    error.code = "INVALID_JSON";
+    throw error;
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    const error = new Error("Request body must be a JSON object");
+    error.code = "INVALID_JSON";
+    throw error;
+  }
+
+  return body;
+}
+
+function isValidRepositoryName(name) {
+  return (
+    typeof name === "string" &&
+    name.length >= 1 &&
+    name.length <= 100 &&
+    /^[A-Za-z0-9_.-]+$/.test(name) &&
+    name !== "." &&
+    name !== ".."
+  );
+}
+
+async function githubRequest(url, accessToken, method, body) {
+  const response = await fetch(url, {
+    method,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${accessToken}`,
+      "X-GitHub-Api-Version": API_VERSION,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+
+  let result = null;
+
+  try {
+    result = await response.json();
+  } catch {
+    // The caller handles an empty or invalid GitHub response.
+  }
+
+  return { response, result };
+}
+
+async function createParticipantRepository(accessToken, username, name) {
+  const templateUrl =
+    `${GITHUB_API}/repos/${TEMPLATE_OWNER}/${TEMPLATE_REPOSITORY}/generate`;
+
+  const { response, result } = await githubRequest(
+    templateUrl,
+    accessToken,
+    "POST",
+    {
+      owner: username,
+      name,
+      description: "My personal Notes space on ATP Rhizome",
+      include_all_branches: false,
+      private: false
+    }
+  );
+
+  if (!response.ok) {
+    const error = new Error("GitHub could not create the repository");
+    error.status = response.status;
+    throw error;
+  }
+
+  if (
+    !result ||
+    !result.owner ||
+    typeof result.owner.login !== "string" ||
+    result.owner.login.toLowerCase() !== username.toLowerCase() ||
+    result.name !== name ||
+    result.private !== false ||
+    typeof result.html_url !== "string"
+  ) {
+    const error = new Error("GitHub returned an unexpected repository");
+    error.code = "UNVERIFIED_REPOSITORY";
+    throw error;
+  }
+
+  const topicUrl =
+    `${GITHUB_API}/repos/${encodeURIComponent(result.owner.login)}/${encodeURIComponent(result.name)}/topics`;
+
+  const topicResult = await githubRequest(
+    topicUrl,
+    accessToken,
+    "PUT",
+    { names: ["atp-rhizome"] }
+  );
+
+  return {
+    repository: {
+      name: result.name,
+      fullName: result.full_name || `${result.owner.login}/${result.name}`,
+      url: result.html_url,
+      visibility: "public"
+    },
+    topicConfigured: topicResult.response.ok
+  };
+}
+
+async function handleCreateRepository(req, res) {
+  if (!validateRequestOrigin(req)) {
+    sendJson(res, 403, {
+      error: {
+        code: "CSRF_VALIDATION_FAILED",
+        message: "Request origin is not allowed"
+      }
+    });
+    return true;
+  }
+
+  const sessionId = getCookie(req, USER_COOKIE);
+  const session = getUserSession(sessionId);
+  const accessToken = getUserAccessToken(sessionId);
+  const installationId = getUserInstallationId(sessionId);
+
+  if (!session || !accessToken) {
+    sendJson(res, 401, {
+      error: {
+        code: "AUTHENTICATION_REQUIRED",
+        message: "Please connect your GitHub account first"
+      }
+    });
+    return true;
+  }
+
+  if (!installationId) {
+    sendJson(res, 403, {
+      error: {
+        code: "GITHUB_APP_INSTALLATION_REQUIRED",
+        message: "Install the ATP Rhizome GitHub App before creating a repository"
+      }
+    });
+    return true;
+  }
+
+  let body;
+
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    const tooLarge = error.code === "BODY_TOO_LARGE";
+    sendJson(res, tooLarge ? 413 : 400, {
+      error: {
+        code: tooLarge ? "REQUEST_TOO_LARGE" : "INVALID_REQUEST_BODY",
+        message: tooLarge
+          ? "Request body is too large"
+          : "A valid JSON body is required"
+      }
+    });
+    return true;
+  }
+
+  if (!isValidRepositoryName(body.name)) {
+    sendJson(res, 400, {
+      error: {
+        code: "INVALID_REPOSITORY_NAME",
+        message: "Repository name must contain 1–100 letters, numbers, dots, underscores, or hyphens"
+      }
+    });
+    return true;
+  }
+
+  try {
+    const result = await createParticipantRepository(
+      accessToken,
+      session.user.username,
+      body.name
+    );
+
+    sendJson(res, 201, {
+      status: "repository_created",
+      ...result,
+      warning: result.topicConfigured
+        ? null
+        : {
+            code: "TOPIC_CONFIGURATION_FAILED",
+            message: "The repository was created, but it could not yet be added to public graph discovery"
+          }
+    });
+  } catch (error) {
+    if (error.code === "UNVERIFIED_REPOSITORY") {
+      sendJson(res, 502, {
+        error: {
+          code: "REPOSITORY_CREATION_UNVERIFIED",
+          message: "GitHub returned a repository that could not be verified"
+        }
+      });
+      return true;
+    }
+
+    if (error.status === 422) {
+      sendJson(res, 409, {
+        error: {
+          code: "REPOSITORY_NAME_UNAVAILABLE",
+          message: "That repository name is already in use or cannot be created"
+        }
+      });
+      return true;
+    }
+
+    if (error.status === 403) {
+      sendJson(res, 403, {
+        error: {
+          code: "GITHUB_PERMISSION_REQUIRED",
+          message: "The GitHub App does not have the permissions required to create this repository"
+        }
+      });
+      return true;
+    }
+
+    sendJson(res, 502, {
+      error: {
+        code: "GITHUB_REPOSITORY_CREATION_FAILED",
+        message: "Unable to create the repository through GitHub"
+      }
+    });
+  }
+
+  return true;
+}
+
+export function handleRepositoryRoutes(req, res) {
+  const url = new URL(req.url ?? "/", "http://localhost");
+
+  if (
+    req.method === "POST" &&
+    url.pathname === CREATE_REPOSITORY_PATH
+  ) {
+    return handleCreateRepository(req, res);
+  }
+
+  return false;
+}
