@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/build-graph.js"
       - "packages/core/parse.js"
+      - "packages/core/parse-manifest.js"
       - ".github/workflows/build-graph.yml"
       - "hub/**"
 
