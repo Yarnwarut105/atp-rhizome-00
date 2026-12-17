@@ -166,6 +166,110 @@ async function createParticipantRepository(accessToken, username, name) {
   };
 }
 
+
+async function listParticipantRepositories(accessToken, username) {
+  const repositories = [];
+  const perPage = 100;
+  let page = 1;
+
+  while (page <= 10) {
+    const url = new URL(
+      `${GITHUB_API}/users/${encodeURIComponent(username)}/repos`
+    );
+    url.searchParams.set("type", "owner");
+    url.searchParams.set("sort", "updated");
+    url.searchParams.set("per_page", String(perPage));
+    url.searchParams.set("page", String(page));
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${accessToken}`,
+        "X-GitHub-Api-Version": API_VERSION
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error("Unable to retrieve GitHub repositories");
+    }
+
+    const result = await response.json();
+    if (!Array.isArray(result)) {
+      throw new Error("Invalid GitHub repositories response");
+    }
+
+    for (const repository of result) {
+      if (
+        repository &&
+        repository.private === false &&
+        Array.isArray(repository.topics) &&
+        repository.topics.includes("atp-rhizome") &&
+        typeof repository.name === "string" &&
+        typeof repository.full_name === "string" &&
+        typeof repository.html_url === "string"
+      ) {
+        repositories.push({
+          name: repository.name,
+          fullName: repository.full_name,
+          url: repository.html_url,
+          description: typeof repository.description === "string"
+            ? repository.description
+            : "",
+          updatedAt: typeof repository.updated_at === "string"
+            ? repository.updated_at
+            : null,
+          defaultBranch: typeof repository.default_branch === "string"
+            ? repository.default_branch
+            : "main"
+        });
+      }
+    }
+
+    if (result.length < perPage) break;
+    page += 1;
+  }
+
+  return repositories;
+}
+
+async function handleListRepositories(req, res) {
+  const sessionId = getCookie(req, USER_COOKIE);
+  const session = getUserSession(sessionId);
+  const accessToken = getUserAccessToken(sessionId);
+
+  if (!session || !accessToken) {
+    sendJson(res, 401, {
+      error: {
+        code: "AUTHENTICATION_REQUIRED",
+        message: "Please connect your GitHub account first"
+      }
+    });
+    return true;
+  }
+
+  try {
+    const repositories = await listParticipantRepositories(
+      accessToken,
+      session.user.username
+    );
+
+    sendJson(res, 200, {
+      repositories,
+      count: repositories.length
+    });
+  } catch {
+    sendJson(res, 502, {
+      error: {
+        code: "GITHUB_REPOSITORY_LIST_FAILED",
+        message: "Unable to load your public ATP Rhizome repositories"
+      }
+    });
+  }
+
+  return true;
+}
+
 async function handleCreateRepository(req, res) {
   if (!validateRequestOrigin(req)) {
     sendJson(res, 403, {
@@ -318,6 +422,13 @@ async function handleCreateRepository(req, res) {
 
 export function handleRepositoryRoutes(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
+  if (
+    req.method === "GET" &&
+    url.pathname === CREATE_REPOSITORY_PATH
+  ) {
+    return handleListRepositories(req, res);
+  }
+
   if (
     req.method === "POST" &&
     url.pathname === CREATE_REPOSITORY_PATH
