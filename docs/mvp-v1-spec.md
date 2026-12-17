@@ -166,3 +166,19 @@ The initial public graph includes only public repositories and public Markdown f
 - Real-time collaborative editing.
 - Automatic semantic interpretation or forced categorization of Note bodies.
 - Automatic rewriting or reorganizing of existing repositories during onboarding.
+
+
+## Validation rules
+
+The current core validator enforces the following rules before a non-draft Note is included in the public graph:
+
+- `id` must be a syntactically valid UUID.
+- `title` and `author` must be non-empty strings.
+- `type` must be one of the five supported Note types.
+- `date` must be a real calendar date in `YYYY-MM-DD` format.
+- When present, `plateau`, `pages`, and `links` must each be arrays containing only non-empty strings.
+- UUIDs must be unique across the discovered valid Note collection. UUID comparison is case-insensitive.
+
+The graph builder reports malformed frontmatter, invalid metadata, and duplicate UUIDs to the build log, then skips the affected Note rather than aborting the entire graph generation. For duplicate UUIDs, the first valid occurrence is retained and later occurrences are skipped.
+
+This validation is implemented in `packages/core/validate-note.js` and integrated into `scripts/build-graph.js`. The public graph still uses the repository/path source key as its current Node ID for compatibility; migrating Node IDs to the stable UUID while retaining the source reference separately remains pending.
