@@ -97,3 +97,72 @@ body {
   overflow-wrap: anywhere;
   font-size: 13px;
 }
+
+
+#repository-import {
+  padding: 18px 28px;
+  border-bottom: 1px solid #303642;
+}
+
+#repository-import label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.import-controls {
+  display: flex;
+  gap: 10px;
+  max-width: 760px;
+}
+
+#repository-url {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 12px;
+  color: #ffffff;
+  background: #1b2230;
+  border: 1px solid #465164;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+#import-button {
+  padding: 11px 16px;
+  color: #10131a;
+  background: #90caf9;
+  border: 0;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#import-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+#repository-import p {
+  margin: 8px 0 0;
+  color: #aab3c2;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  #repository-import {
+    padding: 16px;
+  }
+
+  .import-controls {
+    flex-direction: column;
+  }
+
+  #node-details {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: auto;
+    margin: 12px;
+  }
+}
