@@ -14,23 +14,23 @@ ATP Rhizome เป็นแนวคิดระบบเครือข่า�
 
 ### Personal Repository
 
-ผู้ใช้สร้าง Repository จาก ATP Rhizome Template และเก็บ Notes ไว้ในโฟลเดอร์ \`notes/\` แต่ละ Note เป็นไฟล์ Markdown พร้อมข้อมูลกำกับ เช่น title, author และ status โดย Repository เป็นแหล่งข้อมูลต้นฉบับที่ผู้ใช้ควบคุมเอง
+ผู้ใช้สร้าง Repository จาก ATP Rhizome Template และเก็บ Notes ไว้ในโฟลเดอร์ `notes/` แต่ละ Note เป็นไฟล์ Markdown พร้อมข้อมูลกำกับ เช่น title, author และ status โดย Repository เป็นแหล่งข้อมูลต้นฉบับที่ผู้ใช้ควบคุมเอง
 
 ### Markdown Hyperlink
 
 การเชื่อมโยงข้ามผู้ใช้ใช้ Markdown Hyperlink โดยตรง เช่น
 
-\`[แนวคิด Rhizome](https://github.com/example/notes/blob/main/notes/rhizome.md)\`
+`[แนวคิด Rhizome](https://github.com/example/notes/blob/main/notes/rhizome.md)`
 
 วิธีนี้ลดความจำเป็นในการสร้างระบบค้นหา Note ข้ามผู้ใช้หรือระบบจับคู่ชื่อเรื่องอัตโนมัติ ใน MVP ระบบถือ URL เป็นตัวอ้างอิงหลักของ Note ปลายทาง
 
 ### Hub Aggregator
 
-Hub Aggregator ทำงานผ่าน GitHub Actions โดยค้นหา Public Repository ที่ติด GitHub Topic \`atp-rhizome\` จากนั้นอ่านไฟล์ Markdown ภายใน \`notes/\` และสกัดข้อมูลกำกับกับลิงก์ ผลลัพธ์ถูกจัดเก็บเป็น \`graph-data.json\` ซึ่งประกอบด้วย Nodes และ Edges โดยไม่บันทึกเนื้อหา Markdown ฉบับเต็มลงในไฟล์กราฟ
+Hub Aggregator ทำงานผ่าน GitHub Actions โดยค้นหา Public Repository ที่ติด GitHub Topic `atp-rhizome` จากนั้นอ่านไฟล์ Markdown ภายใน `notes/` และสกัดข้อมูลกำกับกับลิงก์ ผลลัพธ์ถูกจัดเก็บเป็น `graph-data.json` ซึ่งประกอบด้วย Nodes และ Edges โดยไม่บันทึกเนื้อหา Markdown ฉบับเต็มลงในไฟล์กราฟ
 
 ### 3D Viewer
 
-Viewer เป็นเว็บไซต์แบบ Static ที่ให้บริการผ่าน GitHub Pages โดยโหลด \`graph-data.json\` เพื่อสร้างกราฟ 3 มิติ เมื่อผู้ใช้เลือก Node ระบบจึงร้องขอไฟล์ Markdown จาก Raw GitHub URL เพื่อแสดงเนื้อหา วิธีนี้ช่วยลดขนาดข้อมูลเริ่มต้นและไม่ต้องโหลดเนื้อหาทุก Note พร้อมกัน
+Viewer เป็นเว็บไซต์แบบ Static ที่ให้บริการผ่าน GitHub Pages โดยโหลด `graph-data.json` เพื่อสร้างกราฟ 3 มิติ เมื่อผู้ใช้เลือก Node ระบบจึงร้องขอไฟล์ Markdown จาก Raw GitHub URL เพื่อแสดงเนื้อหา วิธีนี้ช่วยลดขนาดข้อมูลเริ่มต้นและไม่ต้องโหลดเนื้อหาทุก Note พร้อมกัน
 
 ## รูปแบบข้อมูลกราฟ
 
@@ -46,7 +46,7 @@ Edge แทนความสัมพันธ์จาก Note ต้นทา
 
 ## ขอบเขตและข้อจำกัดของ MVP
 
-MVP รองรับ Public Repository เท่านั้น และกำหนดให้ Notes ที่เผยแพร่ต้องอยู่ภายในโฟลเดอร์ \`notes/\` การเชื่อมโยงข้าม Repository ใช้ Markdown Hyperlink ที่ชี้ไปยัง GitHub Note โดยตรง ระบบยังไม่รองรับ Private Repository การค้นหาด้วยชื่อเรื่องอัตโนมัติ ระบบ Editor ภายในเว็บ Backend ฐานข้อมูลส่วนกลาง หรือการสร้าง Repository อัตโนมัติจากปุ่มภายในเว็บไซต์
+MVP รองรับ Public Repository เท่านั้น และกำหนดให้ Notes ที่เผยแพร่ต้องอยู่ภายในโฟลเดอร์ `notes/` การเชื่อมโยงข้าม Repository ใช้ Markdown Hyperlink ที่ชี้ไปยัง GitHub Note โดยตรง ระบบยังไม่รองรับ Private Repository การค้นหาด้วยชื่อเรื่องอัตโนมัติ ระบบ Editor ภายในเว็บ Backend ฐานข้อมูลส่วนกลาง หรือการสร้าง Repository อัตโนมัติจากปุ่มภายในเว็บไซต์
 
 Repository Template จะใช้ความสามารถ Template Repository ของ GitHub เพื่อให้ผู้ใช้สร้าง Repository ของตนเองได้โดยไม่ต้องพัฒนาระบบสร้าง Repository เพิ่มเติม การสร้าง Repository Template แยกและเปิดใช้คุณสมบัติ Template เป็นขั้นตอนที่เจ้าของโปรเจกต์ต้องตั้งค่าบน GitHub
 
