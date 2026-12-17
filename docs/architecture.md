@@ -86,10 +86,10 @@ The generated graph contains:
 
 - `schemaVersion`
 - `generatedAt`
-- `nodes[]`: stable repository/path ID, selected metadata, repository URL, GitHub Note URL, and raw Markdown URL
+- `nodes[]`: stable UUID ID, selected Note metadata, source reference (owner, repository, branch, and path), repository URL, GitHub Note URL, and raw Markdown URL
 - `edges[]`: source ID, resolved target ID (or null), target label, target URL, and resolution status
 
-A stable Note ID is a UUID stored in the Note frontmatter. The graph also records the current repository owner/name and file path as a source reference. Repository and owner matching is case-insensitive; file paths remain case-sensitive. The source reference may change when a repository is renamed or a file is moved, while the UUID remains stable.
+A stable Note ID is the UUID stored in the Note frontmatter and is used directly as `nodes[].id`. The graph stores the current repository owner, repository name, branch, and file path separately in `nodes[].source`. Repository and owner matching is case-insensitive; file paths remain case-sensitive. The source reference may change when a repository is renamed or a file is moved, while the UUID-based Node ID remains stable.
 
 ## Link behavior
 
@@ -210,3 +210,12 @@ The Hub graph builder now imports the core Note validator. During `buildPublicGr
 After individual validation, the builder checks UUID uniqueness across the valid, non-draft collection. The first occurrence is retained and later duplicate records are skipped and reported. The workflow's `main` function writes these issues to the Actions log so repository owners can identify invalid files.
 
 The current graph node key remains the repository/path source key for compatibility with the existing Viewer. Stable UUID validation is now enforced, but switching the public graph's Node ID to the UUID and retaining repository/path as a separate source reference is still pending. The validation policy is therefore implemented without claiming that the graph identity migration is complete.
+
+
+## Stable UUID graph identity
+
+The public graph contract has been migrated to schema version 2. Each Node's `id` is now the Note UUID from frontmatter. The mutable source location is represented separately as `source: { owner, repository, branch, path }`, while `repository`, `noteUrl`, and `rawUrl` remain available for navigation and lazy body retrieval.
+
+Markdown links are still authored as ordinary GitHub file URLs. During graph generation, the Aggregator canonicalizes each URL into a repository/path source key and resolves that key against the discovered Node set. The resulting Edge uses UUID values for both `source` and resolved `target`; unresolved targets retain their original URL and a null target. Duplicate UUID Notes are excluded after the first valid occurrence, and links originating from excluded duplicate records are not emitted.
+
+The Graph View Model now preserves each Node's source reference and navigation URLs for the Viewer. Moving a Note to another path while retaining its UUID therefore changes its source reference but not its graph identity.
