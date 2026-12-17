@@ -1,0 +1,168 @@
+# ATP Rhizome — MVP v1 Specification
+
+## Purpose
+
+This document defines the first shared data and participation contract for ATP Rhizome. It is a design specification; items described here are not necessarily implemented yet.
+
+The governing principle is: **participants own their Notes and repositories; ATP Rhizome connects the Notes without becoming their canonical storage.**
+
+## Data ownership and cardinality
+
+- One GitHub user may participate with multiple repositories.
+- One participating repository may contain multiple Notes.
+- Each Note is an independent Node in the public graph.
+- Notes may link to Notes in the same repository or in other repositories.
+- GitHub repositories and Markdown files are the canonical source of truth.
+- The generated graph is derived data and must be reproducible from the participating repositories.
+- No central database is used as the canonical store for Note bodies or Note relationships.
+
+Backend session and authorization state is operational data, not Note content. It may require secure persistent storage for production, but it must not become a second canonical Note database.
+
+## Note format
+
+Each Note is a Markdown file with YAML frontmatter followed by a free-form Markdown body.
+
+### Required and optional fields
+
+| Field | Requirement | Meaning |
+|---|---|---|
+| `id` | Required | Stable UUID identifying this Note |
+| `title` | Required | Note title |
+| `author` | Required | GitHub username of the author |
+| `type` | Required | One of the supported Note types |
+| `date` | Required | Creation date in `YYYY-MM-DD` format |
+| `plateau` | Optional; multiple values allowed | Related plateau or section |
+| `pages` | Optional; flexible values | Referenced page labels or ranges |
+| `links` | Optional; list | Links to other Notes |
+| `status` | Optional | Publication state; default behavior must be defined by the parser |
+
+Supported `type` values:
+
+- `interpretation` — interpretation
+- `question` — question or uncertainty
+- `argument` — argument or disagreement
+- `connection` — conceptual connection
+- `quotation` — quotation
+
+The type is descriptive metadata, not a restriction on the author's writing style. The body remains free-form Markdown.
+
+### Example
+
+```markdown
+---
+id: "550e8400-e29b-41d4-a716-446655440000"
+title: "Thinking through the Rhizome"
+author: "octocat"
+plateau:
+  - "Rhizome"
+pages:
+  - "21-25"
+  - "38"
+type: "interpretation"
+date: "2026-12-17"
+links:
+  - "https://github.com/example/another-repo/blob/main/reading-notes/connection.md"
+---
+
+The author's note goes here. The body may contain headings, lists,
+citations, questions, and other ordinary Markdown.
+```
+
+## Identity and update behavior
+
+- `id` is a UUID created once when the Note is first created. Editing or moving a Note must preserve the ID.
+- Deleting a Note and later creating a new Note is a new identity and requires a new UUID.
+- `author` is attribution metadata, not the primary identity. The authenticated GitHub account and repository ownership must be verified by the backend for write operations.
+- Repository owner, repository name, and file path are source-location metadata derived from GitHub; they are not the Note's permanent ID.
+- The canonical source reference is the repository plus file path, used to locate and open the current file. A path change updates the source reference but does not change the Note UUID.
+- `date` records the creation date and should not change on ordinary edits.
+- `updatedAt` is derived from GitHub file/commit history during aggregation rather than trusted as user-authored frontmatter. This avoids stale or manually fabricated update timestamps.
+
+The graph should expose both the stable Note UUID and the current source reference. If an ID is missing or duplicated, the aggregator must report the invalid Note and must not silently merge two Notes.
+
+## Repository participation and flexible Note directories
+
+A participant may add one or more repositories they own. A repository must be public for inclusion in the public graph and must explicitly opt in using the `atp-rhizome` GitHub topic.
+
+Participants may use an existing repository and keep its current directory structure. The initial participation contract uses a repository-level manifest named `.atp-rhizome.yml` to declare which directories contain Notes.
+
+Example:
+
+```yaml
+version: 1
+note_paths:
+  - reading-notes/
+  - philosophy/deleuze/
+```
+
+The aggregator scans Markdown files only within the declared `note_paths`. The template repository may use `notes/` as its default directory, but this is a convention rather than a requirement for every participant.
+
+The manifest format and validation must be implemented before relying on flexible directory discovery. Until then, the current aggregator's fixed directory behavior remains the implementation, not this future contract.
+
+Joining an existing repository should be a deliberate opt-in flow:
+1. The member selects a repository they own.
+2. The member selects or confirms the Note directories.
+3. ATP Rhizome validates the manifest and samples/parses the selected Markdown files.
+4. The member reviews validation results.
+5. Only after explicit confirmation does the service add the discovery topic and/or write the manifest, with clear disclosure of each repository change.
+
+The service must not silently reorganize files, rewrite Notes, or add a topic without the participant's confirmation. Repositories with invalid Notes should receive actionable validation feedback. The system should define whether invalid individual files are skipped or block onboarding; the initial safe default is to report and skip invalid files without breaking the entire graph build.
+
+## Create, edit, and delete
+
+Participants may manage Notes in either of two ways:
+
+- Directly in GitHub, using the repository's normal file editing workflow.
+- Through the ATP Rhizome web interface, which commits changes to the participant's own repository through the backend and GitHub API.
+
+Both paths must produce the same Markdown/frontmatter contract. The backend must verify the authenticated user's access to the target repository and must never trust a client-supplied owner, repository, or path without authorization checks.
+
+Creating a Note adds a new Node after the next successful aggregation. Editing a Note updates the existing Node, preserving its UUID. Deleting a Note removes it from the generated graph after the next successful aggregation. Removing a repository's opt-in topic or removing its participation configuration excludes its Notes from subsequent graph builds. Deleting a repository removes all of its Notes from subsequent graph builds.
+
+Graph removal is not instantaneous: it occurs when the aggregator successfully rebuilds the graph. The system should expose the graph generation time so users can understand this delay. The aggregator must replace the generated graph from the current discovery result rather than append forever, so deleted or opted-out content does not remain as stale Nodes.
+
+## Member discovery and My Nodes
+
+A member must be able to find their own Notes without searching the entire public graph. The member workspace should support:
+- Listing Notes across all participating repositories owned by the signed-in member.
+- Searching by title.
+- Filtering by type and plateau.
+- Sorting by creation date and last-updated time.
+- Opening the source Note and, when authorized, editing it.
+
+Ownership is determined from verified repository ownership and authenticated GitHub identity, not from the frontmatter `author` field alone. The UI should show the repository and current file path for each Note so members can distinguish Notes across repositories.
+
+## Graph contract
+
+Each graph Node should include at least:
+- stable `id` (UUID)
+- `title`, `author`, `type`, `date`
+- `plateau` and `pages` when present
+- `updatedAt` derived from GitHub history when available
+- repository identity and current file path/source URL
+- a public URL and raw-content URL for reading the Note
+
+Each Edge represents a Note link. Resolved links point to a discovered Node ID. Unresolved links retain their original URL and target label where available. The graph contains metadata and link structure only, not full Note bodies.
+
+## Public-content and safety boundary
+
+The initial public graph includes only public repositories and public Markdown files. A `draft` status may exclude a Note from the graph, but it does not make a committed file in a public repository private. The interface must warn users before publishing or saving content to a public repository. Users must not place secrets, personal/confidential information, or material they do not have rights to publish in participating public repositories.
+
+## MVP implementation sequence
+
+1. Finalize and test the frontmatter parser and validation rules.
+2. Implement stable UUID handling and duplicate/missing ID reporting.
+3. Implement repository manifest parsing and configurable Note directory discovery.
+4. Extend aggregation to support multiple repositories per member and multiple Notes per repository.
+5. Rebuild the graph from current discovery results so deleted/opted-out Notes disappear.
+6. Add member-owned Note listing across participating repositories.
+7. Implement web-based create/edit/delete using GitHub API with ownership checks.
+8. Update the Thai paper and English architecture documentation alongside each completed implementation step.
+
+## Explicit non-goals for this version
+
+- A central canonical database for Notes.
+- Private repositories or private drafts in the public graph.
+- Real-time collaborative editing.
+- Automatic semantic interpretation or forced categorization of Note bodies.
+- Automatic rewriting or reorganizing of existing repositories during onboarding.
