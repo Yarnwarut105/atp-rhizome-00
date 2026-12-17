@@ -247,3 +247,16 @@ The GitHub App must grant Contents: write for manifest creation and Administrati
 The viewer will let a participant enter a GitHub public repository URL directly. The first implementation step adds a small input parser in `packages/core/parse-github-repository-input.js`. It accepts either an HTTPS GitHub repository URL or an `owner/repository` shorthand and returns the normalized owner and repository names.
 
 The parser rejects non-GitHub hosts, repository subpaths, empty input, and `.git` clone URLs. It performs no network request and does not modify the source repository. Repository retrieval, import controls, and multi-repository graph composition are subsequent implementation steps.
+
+
+## End-to-End Public Repository Import
+
+The graph viewer now provides a repository URL input. On submission, the browser parses the GitHub repository URL and requests the repository metadata from the public GitHub REST API. The import is rejected when the repository is missing, inaccessible, private, or lacks a default branch.
+
+For an accessible public repository, the importer reads its default branch tree recursively, rejects truncated trees, selects Markdown files, and retrieves their contents from `raw.githubusercontent.com` in small batches. No GitHub login, OAuth token, database, or write permission is used.
+
+The browser-side graph builder creates one Node per Markdown file, using a repository-and-path identity so filenames from different repositories do not collide. It extracts absolute GitHub Markdown links to other Markdown files and resolves links whose target Notes are present in the imported repository. Links to Notes outside the imported repository remain unresolved and are shown as external links in the Note details panel.
+
+The resulting graph is passed to the existing graph view model and rendered in Three.js. Selecting a Node displays its metadata, Markdown body, and outgoing links. Importing another repository replaces the currently displayed graph; imported repository selections are held only in the current page session.
+
+Automated tests cover public repository import, private and inaccessible repository rejection, truncated trees, Markdown retrieval, and link resolution. GitHub Actions test workflow completed successfully for this implementation. Browser testing against a live repository remains necessary.
