@@ -65,9 +65,11 @@ Backend ต้องตรวจสอบว่า Repository ที่ร้อ
 
 สิทธิ์ Administration มีขอบเขตกว้างกว่าสิทธิ์อื่น จึงต้องอธิบายเหตุผลให้ผู้ใช้ทราบ จำกัด Repository ที่ App เข้าถึงเมื่อทำได้ และทบทวนทางเลือกการลงทะเบียน Repository ที่ใช้สิทธิ์แคบลงในอนาคต ผู้ใช้สามารถเพิกถอนการอนุญาตให้ GitHub App เข้าถึงได้
 
-### Personal Repository
+### Participant Repositories
 
-ผู้ใช้แต่ละคนมี Public Repository ของตนเองซึ่งสร้างจาก ATP Rhizome Template โดยเก็บ Note เป็นไฟล์ Markdown ในโฟลเดอร์ `notes/` พร้อม Frontmatter เช่น `title`, `author`, `type` และ `status`
+สมาชิกหนึ่งคนสามารถเข้าร่วมด้วย Repository ได้หลายแห่ง และ Repository หนึ่งแห่งสามารถมี Notes ได้หลายชิ้น สมาชิกอาจสร้าง Repository ใหม่จาก ATP Rhizome Template หรือเลือก Repository สาธารณะที่มีอยู่แล้วก็ได้ โดยยังคงเป็นเจ้าของ Repository และประวัติการเปลี่ยนแปลงของตนเอง
+
+Template ใช้โฟลเดอร์ `notes/` เป็นค่าเริ่มต้น แต่ Repository เดิมสามารถกำหนดโฟลเดอร์ Notes ได้เองผ่านไฟล์ manifest `.atp-rhizome.yml` ที่ราก Repository โดย Aggregator จะอ่านเฉพาะโฟลเดอร์ที่ระบุไว้ รูปแบบ manifest และการค้นหาโฟลเดอร์แบบยืดหยุ่นเป็นข้อกำหนดของ MVP v1 ที่ยังต้องพัฒนาเพิ่มเติม
 
 Repository เป็นแหล่งข้อมูลต้นฉบับ ส่วน Backend ทำหน้าที่ส่งคำสั่งอ่านหรือเขียนผ่าน GitHub API เท่านั้น ไม่สร้างสำเนาเนื้อหา Note เป็นฐานข้อมูลหลักอีกชุดหนึ่ง
 
@@ -83,7 +85,7 @@ Repository เป็นแหล่งข้อมูลต้นฉบับ �
 
 ### Hub Aggregator
 
-Hub Aggregator ทำงานผ่าน GitHub Actions โดยค้นหา Public Repository ที่ติด GitHub Topic `atp-rhizome` จากนั้นอ่านไฟล์ Markdown ภายใน `notes/` และสกัดข้อมูลกำกับกับลิงก์ ผลลัพธ์ถูกจัดเก็บเป็น `graph-data.json` ซึ่งประกอบด้วย Nodes และ Edges โดยไม่บันทึกเนื้อหา Markdown ฉบับเต็ม
+Hub Aggregator ทำงานผ่าน GitHub Actions โดยค้นหา Public Repository ที่ติด GitHub Topic `atp-rhizome` จากนั้นอ่านไฟล์ Markdown ภายในโฟลเดอร์ที่กำหนดไว้ใน manifest ของแต่ละ Repository และสกัดข้อมูลกำกับกับลิงก์ ผลลัพธ์ถูกจัดเก็บเป็น `graph-data.json` ซึ่งประกอบด้วย Nodes และ Edges โดยไม่บันทึกเนื้อหา Markdown ฉบับเต็ม ทั้งนี้โค้ด Aggregator ปัจจุบันยังใช้โฟลเดอร์ `notes/` แบบตายตัว จึงต้องปรับให้รองรับ manifest ตามข้อกำหนดใหม่
 
 ### 3D Viewer
 
@@ -91,11 +93,11 @@ Viewer เป็นเว็บไซต์สาธารณะที่โห�
 
 ## รูปแบบข้อมูลกราฟ
 
-Node แทน Note หนึ่งรายการ โดยใช้รหัสที่สร้างจากเจ้าของ Repository ชื่อ Repository และเส้นทางไฟล์ พร้อมข้อมูลกำกับและ URL สำหรับเปิดหรือโหลด Note
+Node แทน Note หนึ่งรายการ โดยใช้ UUID ที่สร้างครั้งเดียวเป็นรหัสประจำ Note และเก็บข้อมูล Repository กับเส้นทางไฟล์ปัจจุบันเป็น Source Reference แยกต่างหาก การแก้ไขหรือย้ายไฟล์ต้องไม่เปลี่ยน UUID ส่วนการลบแล้วสร้าง Note ใหม่ถือเป็นตัวตนใหม่
 
-Edge แทนความสัมพันธ์จาก Note ต้นทางไปยัง URL ของ Note ปลายทาง หาก Note ปลายทางอยู่ในชุด Repository ที่ค้นพบ ระบบกำหนดความสัมพันธ์เป็น resolved หากไม่พบจะเก็บเป็น unresolved พร้อม URL เดิม
+Metadata มาตรฐานประกอบด้วย `title`, `author`, `type`, `date` และรองรับ `plateau` หลายค่า, `pages` ที่ยืดหยุ่น และ `links` หลายรายการ ประเภท Note ได้แก่ `interpretation`, `question`, `argument`, `connection` และ `quotation` เนื้อหา Body ยังคงเป็น Markdown อิสระ ส่วน `updatedAt` ให้ Aggregator อนุมานจากประวัติ Commit ของ GitHub แทนการเชื่อค่าที่ผู้ใช้กรอก
 
-เนื้อหา Markdown ไม่อยู่ใน Graph JSON เพื่อแยกข้อมูลโครงสร้างออกจากเนื้อหาต้นฉบับ
+Edge แทนความสัมพันธ์จาก Note ต้นทางไปยัง URL ของ Note ปลายทาง หาก Note ปลายทางอยู่ในชุด Repository ที่ค้นพบ ระบบกำหนดความสัมพันธ์เป็น resolved หากไม่พบจะเก็บเป็น unresolved พร้อม URL เดิม เนื้อหา Markdown ไม่อยู่ใน Graph JSON เพื่อแยกข้อมูลโครงสร้างออกจากเนื้อหาต้นฉบับ
 
 ## การเพิ่มประสิทธิภาพ
 
@@ -120,3 +122,19 @@ Hub เผยแพร่เฉพาะข้อมูลกำกับแล�
 ## สรุป
 
 ATP Rhizome แยกประสบการณ์ผู้ใช้ออกจากโครงสร้างพื้นฐานทางเทคนิค ผู้ใช้สามารถอ่าน สำรวจ เขียน และเชื่อมโยงความคิดผ่านเว็บไซต์ โดยยังเป็นเจ้าของ GitHub Repository ที่เก็บ Note ต้นฉบับของตนเอง ระบบ Hub ทำหน้าที่เชื่อมโยงข้อมูลสาธารณะเหล่านั้นให้กลายเป็นกราฟร่วมกัน แนวทางนี้รักษาความเป็นเจ้าของข้อมูลแบบกระจายศูนย์ พร้อมลดภาระด้านเทคนิคที่ผู้ใช้ทั่วไปต้องเผชิญ
+
+
+## ข้อกำหนดข้อมูลและการเข้าร่วม MVP v1
+
+ข้อกำหนดฉบับเต็มอยู่ใน `docs/mvp-v1-spec.md` โดยสรุปมีดังนี้
+
+- สมาชิกหนึ่งคนเข้าร่วมได้หลาย Repository และแต่ละ Repository มี Notes ได้หลายชิ้น
+- สมาชิกใช้ Repository เดิมได้ โดยเลือกโฟลเดอร์ Notes ผ่านไฟล์ manifest `.atp-rhizome.yml` ไม่จำเป็นต้องย้ายไฟล์ทั้งหมดมาไว้ใน `notes/`
+- Note ใช้ UUID เป็น ID ถาวร ส่วนเจ้าของ Repository ชื่อ Repository และเส้นทางไฟล์เป็นข้อมูลอ้างอิงแหล่งที่มา
+- Metadata มาตรฐานประกอบด้วย `title`, `author`, `type`, `date`, `plateau`, `pages` และ `links` โดย Body เป็น Markdown อิสระ
+- รองรับ Note 5 ประเภท ได้แก่ `interpretation`, `question`, `argument`, `connection` และ `quotation`
+- สมาชิกสร้าง แก้ไข และลบ Note ได้ทั้งผ่าน GitHub โดยตรงและผ่าน ATP Rhizome ในอนาคต
+- การลบ Note หรือ Repository จะสะท้อนใน Graph หลัง Aggregator สร้าง Graph รอบใหม่สำเร็จ ไม่ใช่การลบแบบทันที
+- My Nodes ต้องช่วยให้สมาชิกค้นหา Notes ของตนเองข้าม Repository ได้ โดยอาศัยข้อมูลเจ้าของ Repository ที่ตรวจสอบได้ ไม่ใช่เชื่อค่า `author` เพียงอย่างเดียว
+
+ข้อกำหนดเหล่านี้เป็นเป้าหมายการออกแบบของ MVP v1 ไม่ใช่การยืนยันว่าความสามารถทั้งหมดถูกพัฒนาแล้ว
