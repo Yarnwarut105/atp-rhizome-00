@@ -113,9 +113,9 @@ Hub เผยแพร่เฉพาะข้อมูลกำกับแล�
 
 ## สถานะการพัฒนา
 
-ระบบ Parser, Graph Builder, Graph View Model, Hub Aggregator และ Viewer ต้นแบบมีการพัฒนาไว้แล้ว ส่วน Backend มีโค้ดต้นแบบสำหรับ GitHub App Authentication และ Session แต่ยังใช้ In-memory Store ซึ่งไม่เหมาะสำหรับระบบใช้งานจริง
+ระบบ Parser, Graph Builder, Graph View Model, Hub Aggregator และ Viewer ต้นแบบมีการพัฒนาไว้แล้ว ส่วน Backend มีโค้ดต้นแบบสำหรับ GitHub App Authentication และ Session รวมถึง Endpoint `POST /api/repositories` สำหรับสร้าง Public Repository จาก Template และตั้งค่า Topic โดยอัตโนมัติ การทำงานกับ GitHub API ของ Endpoint นี้ผ่านการทดสอบด้วย Mock แล้ว แต่ยังไม่ได้ทดสอบกับ GitHub App ที่ตั้งค่าจริง
 
-งานที่ต้องพัฒนาต่อ ได้แก่ ระบบสร้าง Repository จาก Template อัตโนมัติ การตั้งค่า Topic การจัดเก็บ Session และ Token อย่างปลอดภัย และ Web Editor สำหรับสร้างหรือแก้ไข Note ผ่านเว็บไซต์
+Session Store ปัจจุบันยังเป็น In-memory จึงไม่เหมาะสำหรับระบบใช้งานจริง งานที่ต้องพัฒนาต่อ ได้แก่ การจัดเก็บ Session และ Token อย่างปลอดภัย การรองรับการหมดอายุและต่ออายุ Token การเชื่อมต่อ Frontend กับ Backend และ Web Editor สำหรับสร้างหรือแก้ไข Note ผ่านเว็บไซต์
 
 ## สรุป
 
