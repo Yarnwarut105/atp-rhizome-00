@@ -1122,3 +1122,17 @@ Automated tests cover JWT structure, header and payload claims, RSA signature ve
 All 106 automated tests passed with zero failures.
 
 **Note:** Tests use a generated RSA key pair. Authentication against the actual GitHub API has not yet been performed.
+
+### GitHub App Installation Ownership Verification
+
+The system introduces `userCanAccessInstallation()` to verify whether an authenticated GitHub user can access a specified GitHub App Installation.
+
+The function uses GitHub API endpoint `GET /user/installations`, authenticated with the GitHub OAuth User Access Token stored on the backend. It supports paginated responses.
+
+The requested `installation_id` is compared against the installations returned by GitHub. The function returns `true` when a matching installation is found and `false` when no match exists. API failures and invalid responses are treated as errors rather than being interpreted as missing access.
+
+Seven unit tests were added to cover callback parsing, installation access checks, pagination, and error handling.
+
+Test results: All 113 tests passed with zero failures.
+
+At this stage, the verification function has been tested independently but has not yet been connected to an HTTP route.
