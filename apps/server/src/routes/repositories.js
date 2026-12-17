@@ -3,6 +3,8 @@ import {
   getUserAccessToken,
   getUserInstallationId
 } from "../integrations/github/user-session-store.js";
+import { getGitHubAppPublicConfig } from "../integrations/github/github-app.js";
+import { userCanAccessInstallation } from "../integrations/github/installation.js";
 
 const CREATE_REPOSITORY_PATH = "/api/repositories";
 const USER_COOKIE = "atp_session";
@@ -16,11 +18,8 @@ const MAX_BODY_BYTES = 4096;
 
 function getCookie(req, name) {
   const cookies = (req.headers.cookie ?? "").split(";");
-
-  const cookie = cookies
-    .map(item => item.trim())
+  const cookie = cookies.map(item => item.trim())
     .find(item => item.startsWith(`${name}=`));
-
   return cookie ? cookie.slice(name.length + 1) : null;
 }
 
@@ -29,25 +28,20 @@ function sendJson(res, statusCode, body) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store"
   });
-
   res.end(JSON.stringify(body));
 }
 
 function validateRequestOrigin(req) {
   const allowedOrigin = process.env.APP_ORIGIN;
   const receivedOrigin = req.headers.origin;
-
   if (!allowedOrigin || !receivedOrigin) return false;
 
   try {
     const configured = new URL(allowedOrigin);
     const received = new URL(receivedOrigin);
-
-    return (
-      configured.origin === allowedOrigin &&
+    return configured.origin === allowedOrigin &&
       received.origin === receivedOrigin &&
-      configured.origin === received.origin
-    );
+      configured.origin === received.origin;
   } catch {
     return false;
   }
@@ -59,18 +53,15 @@ async function readJsonBody(req) {
 
   for await (const chunk of req) {
     size += chunk.length;
-
     if (size > MAX_BODY_BYTES) {
       const error = new Error("Request body is too large");
       error.code = "BODY_TOO_LARGE";
       throw error;
     }
-
     chunks.push(chunk);
   }
 
   let body;
-
   try {
     body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
@@ -84,19 +75,16 @@ async function readJsonBody(req) {
     error.code = "INVALID_JSON";
     throw error;
   }
-
   return body;
 }
 
 function isValidRepositoryName(name) {
-  return (
-    typeof name === "string" &&
+  return typeof name === "string" &&
     name.length >= 1 &&
     name.length <= 100 &&
     /^[A-Za-z0-9_.-]+$/.test(name) &&
     name !== "." &&
-    name !== ".."
-  );
+    name !== "..";
 }
 
 async function githubRequest(url, accessToken, method, body) {
@@ -112,13 +100,11 @@ async function githubRequest(url, accessToken, method, body) {
   });
 
   let result = null;
-
   try {
     result = await response.json();
   } catch {
     // The caller handles an empty or invalid GitHub response.
   }
-
   return { response, result };
 }
 
@@ -216,8 +202,36 @@ async function handleCreateRepository(req, res) {
     return true;
   }
 
-  let body;
+  const { appId } = getGitHubAppPublicConfig();
+  let hasValidInstallation = false;
 
+  try {
+    hasValidInstallation = await userCanAccessInstallation(
+      accessToken,
+      installationId,
+      appId
+    );
+  } catch {
+    sendJson(res, 502, {
+      error: {
+        code: "GITHUB_INSTALLATION_CHECK_FAILED",
+        message: "Unable to verify the ATP Rhizome GitHub App installation"
+      }
+    });
+    return true;
+  }
+
+  if (!hasValidInstallation) {
+    sendJson(res, 403, {
+      error: {
+        code: "GITHUB_APP_INSTALLATION_REQUIRED",
+        message: "The ATP Rhizome GitHub App installation is no longer available"
+      }
+    });
+    return true;
+  }
+
+  let body;
   try {
     body = await readJsonBody(req);
   } catch (error) {
@@ -304,13 +318,11 @@ async function handleCreateRepository(req, res) {
 
 export function handleRepositoryRoutes(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
-
   if (
     req.method === "POST" &&
     url.pathname === CREATE_REPOSITORY_PATH
   ) {
     return handleCreateRepository(req, res);
   }
-
   return false;
 }
