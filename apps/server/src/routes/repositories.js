@@ -202,6 +202,32 @@ async function handleCreateRepository(req, res) {
     return true;
   }
 
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    const tooLarge = error.code === "BODY_TOO_LARGE";
+    sendJson(res, tooLarge ? 413 : 400, {
+      error: {
+        code: tooLarge ? "REQUEST_TOO_LARGE" : "INVALID_REQUEST_BODY",
+        message: tooLarge
+          ? "Request body is too large"
+          : "A valid JSON body is required"
+      }
+    });
+    return true;
+  }
+
+  if (!isValidRepositoryName(body.name)) {
+    sendJson(res, 400, {
+      error: {
+        code: "INVALID_REPOSITORY_NAME",
+        message: "Repository name must contain 1–100 letters, numbers, dots, underscores, or hyphens"
+      }
+    });
+    return true;
+  }
+
   const { appId } = getGitHubAppPublicConfig();
   let hasValidInstallation = false;
 
@@ -226,32 +252,6 @@ async function handleCreateRepository(req, res) {
       error: {
         code: "GITHUB_APP_INSTALLATION_REQUIRED",
         message: "The ATP Rhizome GitHub App installation is no longer available"
-      }
-    });
-    return true;
-  }
-
-  let body;
-  try {
-    body = await readJsonBody(req);
-  } catch (error) {
-    const tooLarge = error.code === "BODY_TOO_LARGE";
-    sendJson(res, tooLarge ? 413 : 400, {
-      error: {
-        code: tooLarge ? "REQUEST_TOO_LARGE" : "INVALID_REQUEST_BODY",
-        message: tooLarge
-          ? "Request body is too large"
-          : "A valid JSON body is required"
-      }
-    });
-    return true;
-  }
-
-  if (!isValidRepositoryName(body.name)) {
-    sendJson(res, 400, {
-      error: {
-        code: "INVALID_REPOSITORY_NAME",
-        message: "Repository name must contain 1–100 letters, numbers, dots, underscores, or hyphens"
       }
     });
     return true;
