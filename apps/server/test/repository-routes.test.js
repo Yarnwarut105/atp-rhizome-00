@@ -119,7 +119,7 @@ test("creates a public repository from the official template and adds the discov
     const session = createSession();
     const calls = mockGitHub();
 
-    const response = await fetch(`${baseUrl}/api/repositories`, {
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
       method: "POST",
       headers: {
         Origin: origin,
@@ -161,7 +161,7 @@ test("creates a public repository from the official template and adds the discov
 
 test("requires a signed-in user", async () => {
   await withServer(async ({ baseUrl, origin }) => {
-    const response = await fetch(`${baseUrl}/api/repositories`, {
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
       method: "POST",
       headers: {
         Origin: origin,
@@ -179,7 +179,7 @@ test("requires a verified GitHub App installation", async () => {
   await withServer(async ({ baseUrl, origin }) => {
     const session = createSession({ installed: false });
 
-    const response = await fetch(`${baseUrl}/api/repositories`, {
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
       method: "POST",
       headers: {
         Origin: origin,
@@ -198,7 +198,7 @@ test("rejects a request from an untrusted origin", async () => {
   await withServer(async ({ baseUrl }) => {
     const session = createSession();
 
-    const response = await fetch(`${baseUrl}/api/repositories`, {
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
       method: "POST",
       headers: {
         Origin: "https://attacker.example",
@@ -218,7 +218,7 @@ test("rejects an invalid repository name before calling GitHub", async () => {
     const session = createSession();
     const calls = mockGitHub();
 
-    const response = await fetch(`${baseUrl}/api/repositories`, {
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
       method: "POST",
       headers: {
         Origin: origin,
@@ -239,7 +239,7 @@ test("reports topic setup failure without hiding the created repository", async 
     const session = createSession();
     mockGitHub({ topicOk: false });
 
-    const response = await fetch(`${baseUrl}/api/repositories`, {
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
       method: "POST",
       headers: {
         Origin: origin,
@@ -262,7 +262,7 @@ test("maps a repository name conflict to HTTP 409", async () => {
     const session = createSession();
     mockGitHub({ createStatus: 422 });
 
-    const response = await fetch(`${baseUrl}/api/repositories`, {
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
       method: "POST",
       headers: {
         Origin: origin,
