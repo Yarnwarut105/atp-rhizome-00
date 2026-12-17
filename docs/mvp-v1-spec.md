@@ -181,4 +181,17 @@ The current core validator enforces the following rules before a non-draft Note 
 
 The graph builder reports malformed frontmatter, invalid metadata, and duplicate UUIDs to the build log, then skips the affected Note rather than aborting the entire graph generation. For duplicate UUIDs, the first valid occurrence is retained and later occurrences are skipped.
 
-This validation is implemented in `packages/core/validate-note.js` and integrated into `scripts/build-graph.js`. The public graph still uses the repository/path source key as its current Node ID for compatibility; migrating Node IDs to the stable UUID while retaining the source reference separately remains pending.
+This validation is implemented in `packages/core/validate-note.js` and integrated into `scripts/build-graph.js`. The public graph uses the validated frontmatter UUID as `nodes[].id`. The mutable source location is stored separately as `nodes[].source` with owner, repository, branch, and path. Markdown links are resolved by source location, then represented as UUID-based Edge endpoints. The graph schema version is 2.
+
+
+## Stable UUID graph identity
+
+The public graph contract uses schema version 2:
+
+- `nodes[].id` is the stable UUID from Note frontmatter.
+- `nodes[].source` stores the current `owner`, `repository`, `branch`, and `path`.
+- `nodes[].repository`, `noteUrl`, and `rawUrl` provide repository identity and navigation to the source file.
+- `edges[].source` is the source Note UUID.
+- `edges[].target` is the target Note UUID when the target source URL matches a discovered Note; otherwise it is `null` and the original `targetUrl` is retained.
+
+The Aggregator resolves Markdown GitHub links using the target repository/path source reference, then stores UUIDs in graph edges. Moving a file while preserving its frontmatter UUID changes only the source reference, not the Node identity. The Graph View Model passes the source reference and navigation URLs through to the Viewer.
