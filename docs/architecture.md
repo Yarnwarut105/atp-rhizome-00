@@ -183,3 +183,12 @@ The normative MVP v1 contract is documented in [`docs/mvp-v1-spec.md`](mvp-v1-sp
 - My Nodes must list a member's Notes across all participating repositories, using verified repository ownership rather than trusting the frontmatter author field alone.
 
 These are design requirements, not a claim that all corresponding features are implemented. In particular, configurable Note directories, existing-repository onboarding, UUID-aware graph generation, and the web Note editor remain implementation work.
+
+
+## Note Parser implementation
+
+The core Note Parser now supports the MVP frontmatter YAML subset: scalar values, quoted strings, block lists, and inline lists. This supports standardized metadata such as `title`, `author`, `type`, `date`, `plateau`, `pages`, and `links`, while leaving the Markdown body free-form.
+
+The parser detects duplicate keys and malformed list syntax rather than silently discarding them, and handles both LF and CRLF line endings. This is intentionally an MVP YAML subset parser, not a complete YAML implementation.
+
+Parser tests cover scalar metadata, block and inline lists, empty lists, quoted values containing colons, CRLF, duplicate keys, malformed lists, and body wikilinks. Test status will be recorded after GitHub Actions completes.
