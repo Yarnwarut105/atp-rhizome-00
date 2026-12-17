@@ -1,36 +1,6 @@
 {
-  "nodes": [
-    {
-      "id": "note-1",
-      "metadata": {
-        "title": "Rhizome"
-      }
-    },
-    {
-      "id": "note-2",
-      "metadata": {
-        "title": "Multiplicity"
-      }
-    },
-    {
-      "id": "note-3",
-      "metadata": {
-        "title": "Connection"
-      }
-    }
-  ],
-  "edges": [
-    {
-      "source": "note-1",
-      "target": "note-2",
-      "targetTitle": "Multiplicity",
-      "resolved": true
-    },
-    {
-      "source": "note-1",
-      "target": "note-3",
-      "targetTitle": "Connection",
-      "resolved": true
-    }
-  ]
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-17T05:00:15.625Z",
+  "nodes": [],
+  "edges": []
 }
