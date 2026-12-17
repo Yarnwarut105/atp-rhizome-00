@@ -38,11 +38,12 @@ The backend is required for GitHub authentication, secure sessions, repository p
 - Stores session credentials server-side; never exposes access or refresh tokens to browser JavaScript.
 - Creates a participant repository from `Yarnwarut105/atp-rhizome-template` after explicit confirmation.
 - Configures the repository's `atp-rhizome` topic so participants do not need to visit GitHub settings.
+- Inspects an existing public repository owned by the signed-in user, identifies directories containing Markdown files, and writes a root manifest only after the participant selects directories and explicitly confirms the changes.
 - Reads and writes Note files through the GitHub Contents API.
 - Refreshes expiring GitHub user access tokens and invalidates sessions on logout or revocation.
 - Validates ownership and repository identity on every Note operation; a client must not be able to request writes to an arbitrary repository.
 
-The current in-memory session Maps are suitable only for local development and tests. A deployed service needs a durable, protected session store and encrypted token storage, plus HTTPS, CSRF protection, rate limits, and secure cookie settings. The repository provisioning endpoint is implemented at `POST /api/repositories`; it validates the signed-in session and verified App installation, creates a public repository from the fixed official template, and attempts to add the discovery topic. Its GitHub API behavior is covered by mocked tests, but it has not been exercised against a configured live GitHub App.
+The current in-memory session Maps are suitable only for local development and tests. A deployed service needs a durable, protected session store and encrypted token storage, plus HTTPS, CSRF protection, rate limits, and secure cookie settings. The repository provisioning endpoint is implemented at `POST /api/repositories`; it validates the signed-in session and verified App installation, creates a public repository from the fixed official template, and attempts to add the discovery topic. Existing-repository onboarding is implemented through `POST /api/repositories/onboard/inspect` (read-only inspection) and `POST /api/repositories/onboard` (explicitly confirmed writes). Their GitHub API behavior is covered by mocked tests, but it has not been exercised against a configured live GitHub App.
 
 ### GitHub App authorization
 
@@ -226,3 +227,16 @@ The Graph View Model now preserves each Node's source reference and navigation U
 `packages/core/parse-manifest.js` parses the MVP manifest subset: `version: 1` and a non-empty block list of `note_paths`. It rejects unsupported keys, duplicate entries, overlapping directories, absolute paths, traversal segments, backslashes, and `.git` paths. `isPathWithinNoteDirectories` uses a directory-boundary check rather than a raw string prefix.
 
 `scripts/build-graph.js` retrieves the root manifest before scanning the repository tree. A missing manifest (HTTP 404) or invalid manifest is logged and causes that repository to be skipped; there is no implicit `notes/` fallback. The official template now includes a manifest declaring its default `notes/` directory. Dedicated tests cover parsing, multiple directories, CRLF, quoted paths, unsafe paths, overlap, and directory-boundary matching.
+
+
+## Existing repository onboarding
+
+The Dashboard includes a bring-your-own-repository flow. The participant enters the repository name; the backend verifies authenticated ownership and public visibility, checks for an existing root manifest, and inspects the repository tree to identify directories containing Markdown files. The UI shows each candidate directory and its Markdown file count so the participant can select the intended Note locations.
+
+The inspection route is read-only. The participant must select at least one directory and check a separate consent control before the confirmation action becomes available. The confirmation route repeats the ownership, visibility, manifest, and directory checks; validates path safety and rejects overlapping selections; then creates `.atp-rhizome.yml` and adds the discovery topic. Existing topics are fetched and preserved when the ATP Rhizome topic is added. Existing Markdown files are not moved, rewritten, or deleted.
+
+Routes:
+- `POST /api/repositories/onboard/inspect` — authenticated, read-only repository inspection.
+- `POST /api/repositories/onboard` — same-origin, explicit-confirmation write operation.
+
+The GitHub App must grant Contents: write for manifest creation and Administration: write for repository-topic configuration. These are GitHub App permissions, not an additional broad OAuth scope. A failure after manifest creation but before topic configuration is reported as a partial result so the participant can finish the topic setup manually. Mocked route tests cover inspection, explicit confirmation, manifest content, preservation of existing topics, and missing confirmation. Live permission and browser testing remain outstanding.
