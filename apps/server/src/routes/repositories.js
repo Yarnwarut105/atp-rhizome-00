@@ -125,7 +125,7 @@ async function handleConfirmOnboarding(req, res) {
     const entries = treeCheck.result.tree ?? [];
     for (const path of paths) {
       const hasMarkdown = entries.some(entry => entry.type === "blob" &&
-        typeof entry.path === "string" && entry.path.startsWith(path.replace(/\\/$/, "") + "/") &&
+        typeof entry.path === "string" && entry.path.startsWith((path.endsWith("/") ? path.slice(0, -1) : path) + "/") &&
         /\\.(md|markdown)$/i.test(entry.path));
       if (!hasMarkdown) {
         sendJson(res, 400, { error: { code: "NOTE_DIRECTORY_CHANGED", message: `ไม่พบไฟล์ Markdown ในโฟลเดอร์ ${path}` } });
