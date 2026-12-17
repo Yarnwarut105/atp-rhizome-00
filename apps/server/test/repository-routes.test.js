@@ -80,6 +80,39 @@ function mockGitHub({ topicOk = true, createStatus = 201 } = {}) {
       };
     }
 
+    if (parsed.pathname === "/users/test-user/repos") {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ([
+          {
+            name: "my-notes",
+            full_name: "test-user/my-notes",
+            html_url: "https://github.com/test-user/my-notes",
+            private: false,
+            topics: ["atp-rhizome"],
+            description: "My Deleuze notes",
+            updated_at: "2026-12-17T00:00:00Z",
+            default_branch: "main"
+          },
+          {
+            name: "unrelated",
+            full_name: "test-user/unrelated",
+            html_url: "https://github.com/test-user/unrelated",
+            private: false,
+            topics: ["javascript"]
+          },
+          {
+            name: "private-notes",
+            full_name: "test-user/private-notes",
+            html_url: "https://github.com/test-user/private-notes",
+            private: true,
+            topics: ["atp-rhizome"]
+          }
+        ])
+      };
+    }
+
     if (
       parsed.pathname ===
       "/repos/Yarnwarut105/atp-rhizome-template/generate"
@@ -113,6 +146,44 @@ function mockGitHub({ topicOk = true, createStatus = 201 } = {}) {
 
   return calls;
 }
+
+
+test("lists only public repositories tagged for ATP Rhizome", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const session = createSession();
+    const calls = mockGitHub();
+
+    const response = await originalFetch(`${baseUrl}/api/repositories`, {
+      headers: {
+        Cookie: `atp_session=${session.sessionId}`
+      }
+    });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      repositories: [{
+        name: "my-notes",
+        fullName: "test-user/my-notes",
+        url: "https://github.com/test-user/my-notes",
+        description: "My Deleuze notes",
+        updatedAt: "2026-12-17T00:00:00Z",
+        defaultBranch: "main"
+      }],
+      count: 1
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url.pathname, "/users/test-user/repos");
+    assert.equal(calls[0].url.searchParams.get("type"), "owner");
+  });
+});
+
+test("requires a signed-in user to list repositories", async () => {
+  await withServer(async ({ baseUrl }) => {
+    const response = await originalFetch(`${baseUrl}/api/repositories`);
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).error.code, "AUTHENTICATION_REQUIRED");
+  });
+});
 
 test("creates a public repository from the official template and adds the discovery topic", async () => {
   await withServer(async ({ baseUrl, origin }) => {
