@@ -218,3 +218,6 @@ Hub Aggregator อ่าน manifest ก่อนอ่าน Repository Tree �
 Graph ที่สร้างขึ้นจะถูกส่งผ่าน Graph View Model เดิมและแสดงผลด้วย Three.js เมื่อเลือก Node ผู้ใช้จะเห็น Metadata เนื้อหา Markdown และลิงก์ขาออก การนำเข้า Repository ครั้งใหม่จะแทนที่กราฟที่แสดงอยู่ในขณะนั้น โดยรายการ Repository ที่นำเข้าจะอยู่เฉพาะใน Page Session นี้
 
 ชุดทดสอบอัตโนมัติครอบคลุมการนำเข้า Public Repository การปฏิเสธ Private หรือ Repository ที่เข้าถึงไม่ได้ การตรวจสอบ Tree ที่ถูกตัดทอน การอ่าน Markdown และการ Resolve ลิงก์ โดย GitHub Actions ทำงานทดสอบผ่านแล้ว อย่างไรก็ตาม ยังต้องทดสอบการใช้งานจริงบน Browser กับ Repository สาธารณะอีกครั้ง
+
+
+ตัวแปลลิงก์รองรับทั้ง Path แบบ Relative ภายใน Repository เช่น `./other-note.md` หรือ `../ideas/other-note.md` และ URL แบบ GitHub Blob หรือ Raw โดย Path แบบ Relative จะอ้างอิงจากตำแหน่งไฟล์ Note ต้นทาง หากลิงก์ชี้ไปยัง Note ใน Repository อื่น ลิงก์นั้นจะยังไม่ถูก Resolve จนกว่าจะนำเข้า Repository ปลายทางแยกต่างหาก
