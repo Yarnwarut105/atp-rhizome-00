@@ -6,6 +6,9 @@ import {
   extractGitHubNoteLinks
 } from "../build-graph.js";
 
+const UUID_A = "550e8400-e29b-41d4-a716-446655440000";
+const UUID_B = "6ba7b810-9dad-41d1-80b4-00c04fd430c8";
+
 test("canonicalizes GitHub blob note URLs", () => {
   assert.equal(
     canonicalizeGitHubNoteUrl("https://github.com/Writer/Notes/blob/main/notes/a.md"),
@@ -41,14 +44,29 @@ test("builds metadata-only nodes and resolves cross-repository links", () => {
       repository: "notes",
       branch: "main",
       path: "notes/idea.md",
-      markdown: "---\ntitle: Idea\nauthor: Alice\nstatus: published\n---\nSee [other](https://github.com/bob/notes/blob/main/notes/other.md)."
+      markdown: `---
+id: "${UUID_A}"
+title: Idea
+author: Alice
+type: interpretation
+date: 2026-12-17
+status: published
+---
+See [other](https://github.com/bob/notes/blob/main/notes/other.md).`
     },
     {
       owner: "bob",
       repository: "notes",
       branch: "main",
       path: "notes/other.md",
-      markdown: "---\ntitle: Other\nauthor: Bob\n---\nAn original note."
+      markdown: `---
+id: "${UUID_B}"
+title: Other
+author: Bob
+type: interpretation
+date: 2026-12-17
+---
+An original note.`
     }
   ]);
 
@@ -67,14 +85,29 @@ test("excludes draft Notes and keeps missing targets unresolved", () => {
       repository: "notes",
       branch: "main",
       path: "notes/draft.md",
-      markdown: "---\ntitle: Draft\nstatus: draft\n---\nPrivate draft."
+      markdown: `---
+id: "7ba7b810-9dad-41d1-80b4-00c04fd430c8"
+title: Draft
+author: Alice
+type: question
+date: 2026-12-17
+status: draft
+---
+Draft content.`
     },
     {
       owner: "alice",
       repository: "notes",
       branch: "main",
       path: "notes/idea.md",
-      markdown: "---\\nid: 550e8400-e29b-41d4-a716-446655440000\\ntitle: Idea\\nauthor: Alice\\ntype: interpretation\\ndate: 2026-12-17\\n---\\n[missing](https://github.com/bob/notes/blob/main/notes/missing.md)"
+      markdown: `---
+id: "${UUID_A}"
+title: Idea
+author: Alice
+type: interpretation
+date: 2026-12-17
+---
+[missing](https://github.com/bob/notes/blob/main/notes/missing.md)`
     }
   ]);
 
@@ -84,7 +117,6 @@ test("excludes draft Notes and keeps missing targets unresolved", () => {
   assert.equal(graph.edges[0].target, null);
 });
 
-
 test("skips invalid Notes and reports validation errors without failing the graph build", () => {
   const invalid = [];
   const graph = buildPublicGraph([{
@@ -92,7 +124,10 @@ test("skips invalid Notes and reports validation errors without failing the grap
     repository: "notes",
     branch: "main",
     path: "notes/bad.md",
-    markdown: "---\\ntitle: Missing identity\\n---\\nBody"
+    markdown: `---
+title: Missing identity
+---
+Body`
   }], { onInvalid: issue => invalid.push(issue) });
 
   assert.equal(graph.nodes.length, 0);
@@ -107,7 +142,14 @@ test("skips duplicate Note UUIDs and reports the later duplicate", () => {
     repository: "notes",
     branch: "main",
     path,
-    markdown: "---\\nid: 550e8400-e29b-41d4-a716-446655440000\\ntitle: " + path + "\\nauthor: Alice\\ntype: interpretation\\ndate: 2026-12-17\\n---\\nBody"
+    markdown: `---
+id: "${UUID_A}"
+title: "${path}"
+author: Alice
+type: interpretation
+date: 2026-12-17
+---
+Body`
   });
   const graph = buildPublicGraph(
     [makeRecord("notes/one.md"), makeRecord("notes/two.md")],
