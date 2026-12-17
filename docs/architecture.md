@@ -2,18 +2,79 @@
 
 ## Product direction
 
-ATP Rhizome is a GitHub-native, decentralized reading network. Each participant owns a public GitHub repository containing Markdown Notes. Participants create links to their own Notes and use ordinary Markdown hyperlinks to connect to Notes in other repositories.
+ATP Rhizome is a user-first reading and note-making platform for people who want to read, write, and connect ideas about Deleuze. Users should not need to understand Git, Markdown, or GitHub to participate.
 
-The GitHub repository is the source of truth. The Hub does not store user accounts, note bodies, or a centralized database.
+GitHub remains the source of truth for each participant's Notes. Every participant owns a personal GitHub repository, while ATP Rhizome provides a simple website for reading, exploring, and editing Notes. The website is the user experience; GitHub is the storage and version-history layer behind it.
+
+Product principle: **The user owns the knowledge. ATP Rhizome connects the knowledge.**
+
+## Target user journey
+
+1. **Explore without an account** — visitors can browse the public graph and read published public Notes without signing in.
+2. **Connect GitHub** — a participant signs in with their own GitHub account and authorizes the ATP Rhizome GitHub App.
+3. **Create a personal space** — the website offers to create a public repository from the official ATP Rhizome template in the participant's own GitHub account. The participant confirms the repository name and public visibility before creation.
+4. **Write on the website** — the participant creates, edits, and publishes Markdown Notes through a simple web editor. The backend commits each change to the participant's repository through the GitHub API.
+5. **Connect ideas** — the editor lets the participant select another public Note or paste a Note URL; the saved Markdown contains a normal GitHub Note link.
+6. **Join the public graph** — the service configures the `atp-rhizome` topic on the new repository after creation, then the Hub Aggregator discovers its published Notes.
+7. **Keep ownership** — participants can open their repository on GitHub, keep editing there if they prefer, or revoke the app's access. The repository remains theirs.
+
+The website must not require participants to manually create a repository, add a topic, or edit files through GitHub's interface.
 
 ## MVP architecture
 
-1. **Personal repositories** — each participant creates a repository from the ATP Rhizome template and stores published Notes under `notes/`.
-2. **Markdown** — each Note is a Markdown file with YAML-style frontmatter. A Note may use `status: draft`; draft Notes are excluded from the public graph.
-3. **Direct links** — cross-repository links are ordinary Markdown links to GitHub `blob` URLs. Automatic title lookup is out of scope; direct URL targets are matched against discovered Note IDs.
-4. **Discovery** — participating public repositories add the GitHub topic `atp-rhizome`.
-5. **Hub Aggregator** — GitHub Actions discovers repositories by topic, reads Markdown files under `notes/`, extracts metadata and direct Note links, and generates `apps/viewer/graph-data.json`.
-6. **Static Viewer** — GitHub Pages serves the Viewer and graph JSON. Note bodies are fetched from raw GitHub URLs only after a visitor selects a node.
+### Public frontend
+
+- Landing page explains the project and provides direct access to Explore.
+- Explore and Note reading are public and do not require login.
+- The 3D Viewer loads the metadata-only graph and fetches a Note body when a visitor selects a node.
+- The authenticated workspace provides a list of the participant's Notes and a Markdown editor with title, status, and link insertion controls.
+- The interface should explain that published Notes live in a public repository.
+
+### Backend API
+
+The backend is required for GitHub authentication, secure sessions, repository provisioning, and Note editing. It does not become the canonical storage for Note bodies.
+
+- Handles the GitHub App user-authorization flow and callback.
+- Stores session credentials server-side; never exposes access or refresh tokens to browser JavaScript.
+- Creates a participant repository from `Yarnwarut105/atp-rhizome-template` after explicit confirmation.
+- Configures the repository's `atp-rhizome` topic so participants do not need to visit GitHub settings.
+- Reads and writes Note files through the GitHub Contents API.
+- Refreshes expiring GitHub user access tokens and invalidates sessions on logout or revocation.
+- Validates ownership and repository identity on every Note operation; a client must not be able to request writes to an arbitrary repository.
+
+The current in-memory session Maps are suitable only for local development and tests. A deployed service needs a durable, protected session store and encrypted token storage, plus HTTPS, CSRF protection, rate limits, and secure cookie settings.
+
+### GitHub App authorization
+
+Use a GitHub App with user authorization rather than a broad classic OAuth scope. The intended capabilities are:
+
+- Repository creation: write — create a repository from the official template.
+- Contents: write — create and update Note files in the participant's own repository.
+- Metadata: read — inspect repository identity and default branch.
+- Administration: write — required by GitHub's repository-topic API to add the `atp-rhizome` discovery topic.
+
+The Administration permission is broader than the other requested capabilities. Keep it limited to the repository access granted to the app, explain why it is requested, and reassess whether topic-based discovery should later be replaced by a narrower registration mechanism. Users can revoke the GitHub App authorization at any time. Do not request access to unrelated repositories when the installation flow permits repository selection.
+
+### Personal repository and Note format
+
+- Each participant owns one public repository created from the ATP Rhizome template.
+- Notes are Markdown files stored under `notes/`.
+- Each Note uses simple frontmatter fields: `title`, `author`, `type`, and `status`.
+- The repository is the source of truth. GitHub commit history provides a record of changes.
+- Cross-repository connections are stored as ordinary Markdown links to public GitHub Note URLs.
+- The backend does not retain a second canonical copy of Note bodies.
+
+**Public visibility warning:** the initial MVP creates public repositories. A Note marked `status: draft` is hidden from the graph, not private; its committed file is still publicly accessible on GitHub. The editor must communicate this before saving. Private repositories and genuinely private drafts are outside the initial MVP.
+
+### Hub Aggregator
+
+GitHub Actions discovers public repositories with the `atp-rhizome` topic, reads Markdown files under `notes/`, extracts metadata and direct Note links, and generates `apps/viewer/graph-data.json`.
+
+The graph contains metadata and link structure only. It must not contain full Note bodies.
+
+### Static Graph Viewer
+
+GitHub Pages serves the public Viewer and graph JSON. The Viewer uses the deterministic 3D sphere layout currently implemented. Force-directed layout and advanced graph physics remain deferred. Selecting a node fetches the corresponding public Markdown file.
 
 ## Public graph data contract
 
@@ -24,15 +85,7 @@ The generated graph contains:
 - `nodes[]`: stable repository/path ID, selected metadata, repository URL, GitHub Note URL, and raw Markdown URL
 - `edges[]`: source ID, resolved target ID (or null), target label, target URL, and resolution status
 
-The graph must not contain Markdown bodies or full Note text. The Viewer loads Note content on demand after node selection. The current prototype places nodes on a deterministic 3D sphere; force-directed layout and advanced graph physics are deferred.
-
 A stable Note ID uses the form `owner/repository:path/to/note.md`. Repository and owner matching is case-insensitive; file paths remain case-sensitive.
-
-## Repository participation
-
-A participating repository must be public, have the `atp-rhizome` GitHub topic, store published Notes under `notes/`, and use `.md` or `.markdown` extensions.
-
-The initial MVP discovers up to 1,000 repositories through GitHub repository search. A truncated or inaccessible repository tree fails the build rather than silently publishing an incomplete graph.
 
 ## Link behavior
 
@@ -42,7 +95,7 @@ The MVP recognizes Markdown hyperlinks in the form:
 
 Raw GitHub Note URLs are also recognized. A link becomes a resolved graph edge when its target Note is present in the discovered repository set. Otherwise, it remains an unresolved edge with its original URL.
 
-Wikilinks, relative links, automatic title matching, and links to arbitrary non-GitHub services are not part of the cross-repository MVP contract. Branch names containing slashes are not supported by the initial URL parser; use a simple branch name such as `main`.
+The editor should help users insert valid Note links, but saved content remains ordinary Markdown. Wikilinks, relative links, automatic title matching, and links to arbitrary non-GitHub services are not part of the initial cross-repository contract.
 
 ## Performance strategy
 
@@ -52,6 +105,7 @@ Wikilinks, relative links, automatic title matching, and links to arbitrary non-
 - Retrieve Markdown files in small concurrent batches.
 - Cache the static graph through GitHub Pages/CDN.
 - Limit discovery to repositories explicitly participating through the topic.
+- Keep GitHub API operations on the backend and handle rate limits and token expiry.
 
 ## Copyright and content boundary
 
@@ -63,43 +117,36 @@ The Hub publishes metadata and link structure, not Note bodies. Participants are
 |---|---|---|
 | `packages/core/parse.js` | Parse Note frontmatter and body | Existing |
 | `packages/core/graph-builder.js` | Legacy same-repository Wikilink graph | Retained; not used by Hub build |
-| `scripts/build-graph.js` | Discover repositories and build metadata-only graph | Implemented; workflow verified with an empty discovery result |
-| `.github/workflows/build-graph.yml` | Scheduled/manual graph generation | Implemented; workflow run succeeded |
-| `apps/viewer/` | Static 3D graph and lazy Note loading | Adapted; browser verification pending |
-| `apps/server/` | Previous OAuth/backend prototype | Deferred; not on MVP runtime path |
+| `scripts/build-graph.js` | Discover repositories and build metadata-only graph | Implemented; workflow previously verified with an empty discovery result |
+| `.github/workflows/build-graph.yml` | Scheduled/manual graph generation | Implemented |
+| `apps/viewer/` | Public 3D graph and lazy Note loading | Prototype; browser verification pending |
+| `apps/server/` | GitHub App authentication and session routes | Partial prototype; in-memory sessions are not production-ready |
+| Repository provisioning | Create a participant repository from the template | Planned |
+| Topic setup | Add the discovery topic automatically | Planned |
+| Web Note editor | Create and update Notes through the backend | Planned |
+| Durable session storage | Persist sessions and protect expiring tokens | Required before deployment |
 
 ## Explicitly deferred
 
-- Custom backend, OAuth sessions, GitHub App installation flow
-- Database or centralized Note storage
-- In-app repository creation
-- Custom Note editor
-- Automatic title/ID lookup across repositories
-- Private repositories
-- Advanced typed-edge physics and graph analytics
-- Similarity-based automated copyright decisions
-
-The first template onboarding flow uses GitHub's repository template feature. Enabling the repository's GitHub Template setting and creating a separate template repository are GitHub owner actions.
+- Private repositories and genuinely private drafts
+- Centralized canonical storage of Note bodies
+- Real-time collaborative editing
+- Advanced graph physics and graph analytics
+- Automatic semantic title matching
+- Similarity scores as automatic copyright judgments
+- User-facing repository administration beyond the ATP Rhizome Note workflow
 
 ## Acceptance criteria
 
-- A public repository with topic `atp-rhizome` and published Markdown files under `notes/` is discovered.
-- Draft Notes are excluded.
+- Visitors can explore the public graph and read published Notes without signing in.
+- A participant can authorize GitHub and create a personal repository from the template without manually using GitHub's repository-creation UI.
+- The participant explicitly confirms the repository name and public visibility before creation.
+- The service configures the discovery topic without requiring the participant to edit repository settings.
+- An authenticated participant can create, edit, and publish a Note through the website.
+- Note writes are committed to the participant's own repository; the backend does not become the canonical Note store.
+- A participant cannot write to another user's repository by changing a client-supplied repository name or path.
+- Draft Notes are excluded from the graph, with a clear warning that draft files in a public repository are still public.
 - Graph nodes contain metadata and URLs, never Note bodies.
 - Direct GitHub Markdown links produce resolved edges when the target Note is discovered.
 - Unknown targets remain unresolved without breaking the build.
-- The Viewer loads graph JSON, shows outgoing Markdown links, and fetches a Note body only after selection.
 - Automated tests pass and the graph workflow completes successfully.
-
-
-## Member onboarding with the GitHub template
-
-The starter repository is `Yarnwarut105/atp-rhizome-template`, configured as a GitHub template repository. A participant joins the MVP manually:
-
-1. Open the template repository and select **Use this template** to create a separate **public** repository under their own GitHub account.
-2. In the new participant repository, add the GitHub topic `atp-rhizome` (Settings → General → Topics). The topic belongs on participant repositories, not on the template repository, so the Hub does not discover the template as a participant.
-3. Write one Markdown file per Note inside `notes/`. Use the simple frontmatter fields `title`, `author`, `type`, and `status`.
-4. Set `status: published` for Notes intended for the graph. A Note marked `status: draft` is excluded from the graph, but its committed file remains publicly accessible because the repository is public.
-5. Connect to another participant's Note with a standard Markdown hyperlink to its GitHub `blob` URL.
-
-This onboarding is GitHub-native; the Viewer does not create repositories or provide an in-app editor. Participants must not commit private drafts, credentials, personal or confidential information, or material they do not have permission to publish. A public repository makes committed files public regardless of whether a Note is excluded from the graph.
