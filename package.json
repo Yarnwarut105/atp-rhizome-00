@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node apps/server/src/server.js",
     "test": "node --test packages/core/test/*.test.js apps/server/test/*.test.js scripts/test/*.test.js"
   }
 }
