@@ -69,7 +69,7 @@ Backend ต้องตรวจสอบว่า Repository ที่ร้อ
 
 สมาชิกหนึ่งคนสามารถเข้าร่วมด้วย Repository ได้หลายแห่ง และ Repository หนึ่งแห่งสามารถมี Notes ได้หลายชิ้น สมาชิกอาจสร้าง Repository ใหม่จาก ATP Rhizome Template หรือเลือก Repository สาธารณะที่มีอยู่แล้วก็ได้ โดยยังคงเป็นเจ้าของ Repository และประวัติการเปลี่ยนแปลงของตนเอง
 
-Template ใช้โฟลเดอร์ `notes/` เป็นค่าเริ่มต้น แต่ Repository เดิมสามารถกำหนดโฟลเดอร์ Notes ได้เองผ่านไฟล์ manifest `.atp-rhizome.yml` ที่ราก Repository โดย Aggregator จะอ่านเฉพาะโฟลเดอร์ที่ระบุไว้ รูปแบบ manifest และการค้นหาโฟลเดอร์แบบยืดหยุ่นเป็นข้อกำหนดของ MVP v1 ที่ยังต้องพัฒนาเพิ่มเติม
+Template ใช้โฟลเดอร์ `notes/` เป็นค่าเริ่มต้นและประกาศไว้ในไฟล์ manifest `.atp-rhizome.yml` ที่ราก Repository ส่วน Repository เดิมสามารถกำหนดโฟลเดอร์ Notes ได้เองหนึ่งโฟลเดอร์หรือหลายโฟลเดอร์ โดย Aggregator จะอ่านเฉพาะไฟล์ Markdown ที่อยู่ภายในเส้นทางที่ประกาศไว้
 
 Repository เป็นแหล่งข้อมูลต้นฉบับ ส่วน Backend ทำหน้าที่ส่งคำสั่งอ่านหรือเขียนผ่าน GitHub API เท่านั้น ไม่สร้างสำเนาเนื้อหา Note เป็นฐานข้อมูลหลักอีกชุดหนึ่ง
 
@@ -85,7 +85,7 @@ Repository เป็นแหล่งข้อมูลต้นฉบับ �
 
 ### Hub Aggregator
 
-Hub Aggregator ทำงานผ่าน GitHub Actions โดยค้นหา Public Repository ที่ติด GitHub Topic `atp-rhizome` จากนั้นอ่านไฟล์ Markdown ภายในโฟลเดอร์ที่กำหนดไว้ใน manifest ของแต่ละ Repository และสกัดข้อมูลกำกับกับลิงก์ ผลลัพธ์ถูกจัดเก็บเป็น `graph-data.json` ซึ่งประกอบด้วย Nodes และ Edges โดยไม่บันทึกเนื้อหา Markdown ฉบับเต็ม ทั้งนี้โค้ด Aggregator ปัจจุบันยังใช้โฟลเดอร์ `notes/` แบบตายตัว จึงต้องปรับให้รองรับ manifest ตามข้อกำหนดใหม่
+Hub Aggregator ทำงานผ่าน GitHub Actions โดยค้นหา Public Repository ที่ติด GitHub Topic `atp-rhizome` จากนั้นอ่านไฟล์ Markdown ภายในโฟลเดอร์ที่กำหนดไว้ใน manifest ของแต่ละ Repository และสกัดข้อมูลกำกับกับลิงก์ ผลลัพธ์ถูกจัดเก็บเป็น `graph-data.json` ซึ่งประกอบด้วย Nodes และ Edges โดยไม่บันทึกเนื้อหา Markdown ฉบับเต็ม Aggregator ตรวจสอบ manifest ก่อนอ่านไฟล์ Note หากไม่พบ manifest หรือรูปแบบไม่ถูกต้อง จะข้าม Repository นั้นและบันทึกคำเตือนใน Log โดยไม่ใช้ `notes/` เป็นค่าเริ่มต้นโดยอัตโนมัติ
 
 ### 3D Viewer
 
@@ -105,7 +105,7 @@ Edge แทนความสัมพันธ์จาก Note ต้นทา
 
 ## ขอบเขตและข้อจำกัดของ MVP
 
-MVP มุ่งเน้น Public Repository และ Note ที่เผยแพร่สู่สาธารณะ โดยกำหนดให้ Note อยู่ภายในโฟลเดอร์ `notes/` การเชื่อมโยงข้าม Repository ใช้ Markdown Hyperlink ที่ชี้ไปยัง GitHub Note โดยตรง
+MVP มุ่งเน้น Public Repository และ Note ที่เผยแพร่สู่สาธารณะ โดยให้แต่ละ Repository ระบุโฟลเดอร์ Note ผ่าน manifest `.atp-rhizome.yml` การเชื่อมโยงข้าม Repository ใช้ Markdown Hyperlink ที่ชี้ไปยัง GitHub Note โดยตรง
 
 ระบบยังไม่รองรับ Private Repository, Draft ที่เป็นส่วนตัว, การแก้ไขร่วมกันแบบ Real-time, การจับคู่ชื่อเรื่องเชิงความหมายอัตโนมัติ หรือการใช้คะแนนความคล้ายคลึงเพื่อตัดสินการละเมิดลิขสิทธิ์โดยอัตโนมัติ
 
@@ -176,3 +176,12 @@ Validator คืนผลเป็นสถานะ `valid` พร้อมร�
 การเชื่อมโยงระหว่าง Notes ยังคงเริ่มจาก URL ของไฟล์ Markdown แต่ Aggregator จะแปลงตำแหน่งต้นทางของ Note เป้าหมายให้เป็น UUID ก่อนสร้าง Edge ดังนั้น `source` และ `target` ของ Edge จึงอ้างอิง UUID ไม่ใช่ Repository/Path การย้ายไฟล์ไม่ทำให้ตัวตนของ Node เปลี่ยน และการเชื่อมโยงจะ resolve ได้เมื่อพบ Source Reference ของเป้าหมายในชุดข้อมูลที่ผ่าน Validation
 
 เพิ่ม `schemaVersion: 2` เพื่อระบุสัญญา Graph รุ่นที่ใช้ UUID เป็น Node ID และปรับ Graph View Model ให้ส่งต่อ Source Reference ไปยัง Viewer โดยไม่เปลี่ยนวิธีจัดวาง Node แบบเดิม
+
+
+## การค้นหา Note ด้วย Repository Manifest
+
+เพิ่มโมดูล `packages/core/parse-manifest.js` เพื่ออ่านไฟล์ `.atp-rhizome.yml` ที่ราก Repository โดยรองรับรูปแบบ YAML subset ตามข้อกำหนด ได้แก่ `version: 1` และรายการ `note_paths` แบบ block list ซึ่งสามารถประกาศได้หลายโฟลเดอร์ใน Repository เดียวกัน
+
+ระบบตรวจสอบเส้นทางก่อนนำไปใช้ โดยปฏิเสธ absolute path, backslash, path traversal เช่น `..`, segment ว่าง, เส้นทางที่อ้างถึง `.git`, รายการซ้ำ และโฟลเดอร์ที่ซ้อนทับกัน การจับคู่ไฟล์ใช้ขอบเขตของ directory จริง เช่น `notes/` จะไม่จับคู่กับ `notes-extra/` โดยไม่ตั้งใจ
+
+Hub Aggregator อ่าน manifest ก่อนอ่าน Repository Tree และดึงเฉพาะไฟล์ Markdown ภายในโฟลเดอร์ที่ประกาศไว้ หากไม่พบ manifest หรือ manifest ไม่ผ่าน Validation ระบบจะข้าม Repository นั้นพร้อมบันทึกคำเตือน โดยไม่ fallback ไปยังโฟลเดอร์ `notes/` แบบเงียบ ๆ ทั้งนี้ ATP Rhizome Template ได้เพิ่ม manifest ที่ประกาศ `notes/` เป็นค่าเริ่มต้นแล้ว และเพิ่มชุดทดสอบสำหรับหลายโฟลเดอร์ รูปแบบ CRLF เส้นทางที่ไม่ปลอดภัย และการจับคู่ขอบเขตของโฟลเดอร์
