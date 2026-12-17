@@ -1,29 +1,17 @@
-
 import { createServer } from "node:http";
 
 import { handleHealthRoute } from "./routes/health.js";
 import { handleAuthRoutes } from "./routes/auth.js";
 import { handleInstallationRoutes } from "./routes/installation.js";
+import { handleRepositoryRoutes } from "./routes/repositories.js";
 
 export function createApp() {
   return createServer((req, res) => {
+    if (handleHealthRoute(req, res)) return;
+    if (handleAuthRoutes(req, res)) return;
+    if (handleInstallationRoutes(req, res)) return;
+    if (handleRepositoryRoutes(req, res)) return;
 
-    // Health Check
-    if (handleHealthRoute(req, res)) {
-      return;
-    }
-
-    // GitHub Authentication
-    if (handleAuthRoutes(req, res)) {
-      return;
-    }
-
-    // GitHub App Installation
-    if (handleInstallationRoutes(req, res)) {
-      return;
-    }
-
-    // 404 Not Found
     res.writeHead(404, {
       "Content-Type": "application/json; charset=utf-8"
     });
