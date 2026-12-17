@@ -160,4 +160,106 @@ form.addEventListener("submit", async event => {
   }
 });
 
+
+const onboardInspectForm = document.querySelector("#onboard-inspect-form");
+const onboardReview = document.querySelector("#onboard-review");
+const onboardDirectoryList = document.querySelector("#onboard-directory-list");
+const onboardMessage = document.querySelector("#onboard-message");
+const inspectButton = document.querySelector("#inspect-button");
+const confirmOnboardButton = document.querySelector("#onboard-confirm-button");
+const confirmOnboardCheckbox = document.querySelector("#onboard-confirm-checkbox");
+let inspectedRepository = null;
+
+function setOnboardMessage(message, kind = "") {
+  onboardMessage.textContent = message;
+  onboardMessage.className = "form-message" + (kind ? " " + kind : "");
+}
+
+onboardInspectForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  onboardReview.hidden = true;
+  inspectedRepository = null;
+  setOnboardMessage("");
+  inspectButton.disabled = true;
+  inspectButton.textContent = "กำลังตรวจสอบ…";
+  const name = document.querySelector("#onboard-repository-name").value.trim();
+  try {
+    const result = await api("/api/repositories/onboard/inspect", {
+      method: "POST",
+      body: JSON.stringify({ name })
+    });
+    inspectedRepository = result.repository;
+    document.querySelector("#onboard-repository-title").textContent =
+      result.repository.fullName + " — เลือกโฟลเดอร์ Note";
+    onboardDirectoryList.replaceChildren();
+    if (!result.directories.length) {
+      setOnboardMessage("ไม่พบโฟลเดอร์ที่มีไฟล์ Markdown จึงยังเข้าร่วมไม่ได้", "error");
+      return;
+    }
+    for (const directory of result.directories) {
+      const label = document.createElement("label");
+      label.className = "directory-option";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = directory.path;
+      checkbox.addEventListener("change", updateOnboardConfirmation);
+      const nameLabel = document.createElement("span");
+      nameLabel.textContent = directory.path + "/";
+      const count = document.createElement("small");
+      count.textContent = directory.markdownFiles + " Markdown";
+      label.append(checkbox, nameLabel, count);
+      onboardDirectoryList.append(label);
+    }
+    confirmOnboardCheckbox.checked = false;
+    confirmOnboardButton.disabled = true;
+    onboardReview.hidden = false;
+    setOnboardMessage("ตรวจพบโฟลเดอร์แล้ว โปรดเลือกและตรวจสอบก่อนยืนยัน");
+  } catch (error) {
+    setOnboardMessage(error.message, "error");
+  } finally {
+    inspectButton.disabled = false;
+    inspectButton.textContent = "ตรวจสอบ";
+  }
+});
+
+function updateOnboardConfirmation() {
+  const hasSelection = onboardDirectoryList.querySelectorAll("input:checked").length > 0;
+  confirmOnboardButton.disabled = !(hasSelection && confirmOnboardCheckbox.checked);
+}
+
+confirmOnboardCheckbox.addEventListener("change", updateOnboardConfirmation);
+
+confirmOnboardButton.addEventListener("click", async () => {
+  if (!inspectedRepository || confirmOnboardButton.disabled) return;
+  const notePaths = [...onboardDirectoryList.querySelectorAll("input:checked")]
+    .map(input => input.value);
+  confirmOnboardButton.disabled = true;
+  confirmOnboardButton.textContent = "กำลังบันทึก…";
+  setOnboardMessage("กำลังสร้าง Manifest และตั้งค่า Topic…");
+  try {
+    const result = await api("/api/repositories/onboard", {
+      method: "POST",
+      body: JSON.stringify({
+        name: inspectedRepository.name,
+        notePaths,
+        confirm: true
+      })
+    });
+    if (result.topicConfigured) {
+      setOnboardMessage("เพิ่ม Repository เข้าร่วมสำเร็จแล้ว ระบบจะนำ Notes ไปแสดงใน Graph เมื่อ Aggregator ทำงานรอบถัดไป", "success");
+    } else {
+      setOnboardMessage(result.warning || "สร้าง Manifest แล้ว แต่ยังเพิ่ม Topic ไม่สำเร็จ กรุณาเพิ่ม atp-rhizome ใน GitHub Repository Settings", "error");
+    }
+    onboardReview.hidden = true;
+    onboardInspectForm.reset();
+    inspectedRepository = null;
+    await loadRepositories();
+  } catch (error) {
+    setOnboardMessage(error.message, "error");
+    confirmOnboardButton.disabled = false;
+  } finally {
+    confirmOnboardButton.textContent = "ยืนยันเข้าร่วม ATP Rhizome";
+  }
+});
+
 initialize();
