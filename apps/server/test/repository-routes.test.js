@@ -369,7 +369,7 @@ function mockOnboardingGitHub() {
         default_branch: "main"
       });
     }
-    if (parsed.pathname === "/repos/test-user/existing-notes/contents/.atp-rhizome.yml") {
+    if (parsed.pathname === "/repos/test-user/existing-notes/contents/.atp-rhizome.yml" && options.method !== "PUT") {
       return respond(404, { message: "Not Found" });
     }
     if (parsed.pathname === "/repos/test-user/existing-notes/git/trees/main") {
