@@ -240,3 +240,10 @@ Routes:
 - `POST /api/repositories/onboard` — same-origin, explicit-confirmation write operation.
 
 The GitHub App must grant Contents: write for manifest creation and Administration: write for repository-topic configuration. These are GitHub App permissions, not an additional broad OAuth scope. A failure after manifest creation but before topic configuration is reported as a partial result so the participant can finish the topic setup manually. Mocked route tests cover inspection, explicit confirmation, manifest content, preservation of existing topics, and missing confirmation. Live permission and browser testing remain outstanding.
+
+
+## User-initiated Public Repository Import
+
+The viewer will let a participant enter a GitHub public repository URL directly. The first implementation step adds a small input parser in `packages/core/parse-github-repository-input.js`. It accepts either an HTTPS GitHub repository URL or an `owner/repository` shorthand and returns the normalized owner and repository names.
+
+The parser rejects non-GitHub hosts, repository subpaths, empty input, and `.git` clone URLs. It performs no network request and does not modify the source repository. Repository retrieval, import controls, and multi-repository graph composition are subsequent implementation steps.
