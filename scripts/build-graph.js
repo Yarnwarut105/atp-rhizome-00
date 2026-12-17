@@ -65,12 +65,10 @@ function selectMetadata(metadata, path) {
 
 export function buildPublicGraph(records, { onInvalid = () => {} } = {}) {
   if (!Array.isArray(records)) throw new TypeError("records must be an array");
-
   if (typeof onInvalid !== "function") throw new TypeError("onInvalid must be a function");
 
-  const nodes = [];
-  const pendingEdges = [];
-  const parsedRecords = [];
+  const candidates = [];
+  const pendingLinks = [];
 
   for (const record of records) {
     if (!record || typeof record.owner !== "string" ||
@@ -86,6 +84,7 @@ export function buildPublicGraph(records, { onInvalid = () => {} } = {}) {
       onInvalid({ record, errors: [{ field: "frontmatter", message: error.message }] });
       continue;
     }
+
     if (String(parsed.metadata.status ?? "").toLowerCase() === "draft") continue;
 
     const validation = validateNote(parsed);
@@ -93,68 +92,69 @@ export function buildPublicGraph(records, { onInvalid = () => {} } = {}) {
       onInvalid({ record, errors: validation.errors });
       continue;
     }
-    parsedRecords.push({ record, parsed });
 
-    const owner = record.owner;
-    const repository = record.repository;
-    const branch = record.branch;
-    const path = record.path;
-    const id = owner.toLowerCase() + "/" + repository.toLowerCase() + ":" + path;
-    const encodedBranch = encodeURIComponent(branch);
-    const encodedFilePath = encodePath(path);
-
-    nodes.push({
-      id,
-      metadata: selectMetadata(parsed.metadata, path),
-      repository: owner + "/" + repository,
-      noteUrl: "https://github.com/" + owner + "/" + repository +
-        "/blob/" + encodedBranch + "/" + encodedFilePath,
-      rawUrl: "https://raw.githubusercontent.com/" + owner + "/" + repository +
-        "/" + encodedBranch + "/" + encodedFilePath
-    });
+    const sourceKey = record.owner.toLowerCase() + "/" +
+      record.repository.toLowerCase() + ":" + record.path;
+    candidates.push({ record, parsed, sourceKey });
 
     for (const link of extractGitHubNoteLinks(parsed.body)) {
-      pendingEdges.push({
-        source: id,
-        targetId: link.targetId,
+      pendingLinks.push({
+        sourceId: parsed.metadata.id,
+        targetSourceKey: link.targetId,
         targetUrl: link.url
       });
     }
   }
 
-  const uniqueness = validateUniqueNoteIds(parsedRecords.map(item => item.parsed));
+  const uniqueness = validateUniqueNoteIds(candidates.map(item => item.parsed));
   const duplicateIndexes = new Set(uniqueness.errors.map(error => error.index));
-  if (duplicateIndexes.size) {
-    for (const error of uniqueness.errors) {
-      onInvalid({ record: parsedRecords[error.index].record, errors: [error] });
-    }
-    const duplicateRecords = new Set([...duplicateIndexes].map(index => parsedRecords[index].record));
-    for (let i = nodes.length - 1; i >= 0; i -= 1) {
-      if (duplicateRecords.has(records.find(record =>
-        record.owner.toLowerCase() + "/" + record.repository.toLowerCase() + ":" + record.path === nodes[i].id
-      ))) nodes.splice(i, 1);
-    }
-    for (let i = pendingEdges.length - 1; i >= 0; i -= 1) {
-      if (!nodes.some(node => node.id === pendingEdges[i].source)) pendingEdges.splice(i, 1);
-    }
+  for (const error of uniqueness.errors) {
+    onInvalid({ record: candidates[error.index].record, errors: [error] });
   }
 
-  const knownIds = new Set(nodes.map(node => node.id));
-  const edges = pendingEdges.map(edge => {
-    const resolved = knownIds.has(edge.targetId);
+  const validCandidates = candidates.filter((item, index) => !duplicateIndexes.has(index));
+  const nodes = validCandidates.map(({ record, parsed, sourceKey }) => {
+    const owner = record.owner;
+    const repository = record.repository;
+    const branch = record.branch;
+    const path = record.path;
+    const encodedBranch = encodeURIComponent(branch);
+    const encodedFilePath = encodePath(path);
+
     return {
-      source: edge.source,
-      target: resolved ? edge.targetId : null,
-      targetTitle: edge.targetId.split(":").at(-1).split("/").at(-1),
-      targetUrl: edge.targetUrl,
-      resolved
+      id: parsed.metadata.id,
+      metadata: selectMetadata(parsed.metadata, path),
+      sourceKey,
+      source: { owner, repository, branch, path },
+      repository: owner + "/" + repository,
+      noteUrl: "https://github.com/" + owner + "/" + repository +
+        "/blob/" + encodedBranch + "/" + encodedFilePath,
+      rawUrl: "https://raw.githubusercontent.com/" + owner + "/" + repository +
+        "/" + encodedBranch + "/" + encodedFilePath
     };
   });
 
+  const sourceKeyToId = new Map(nodes.map(node => [node.sourceKey, node.id]));
+  const knownIds = new Set(nodes.map(node => node.id));
+  const validIds = new Set(validCandidates.map(item => item.parsed.metadata.id));
+
+  const edges = pendingLinks
+    .filter(link => validIds.has(link.sourceId))
+    .map(link => {
+      const target = sourceKeyToId.get(link.targetSourceKey) ?? null;
+      return {
+        source: link.sourceId,
+        target,
+        targetTitle: link.targetSourceKey.split(":").at(-1).split("/").at(-1),
+        targetUrl: link.targetUrl,
+        resolved: target !== null && knownIds.has(target)
+      };
+    });
+
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt: new Date().toISOString(),
-    nodes,
+    nodes: nodes.map(({ sourceKey, ...node }) => node),
     edges
   };
 }
