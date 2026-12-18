@@ -2,6 +2,8 @@ import { createNotesClient } from "../../packages/core/github-notes-client.js";
 import { parseNote } from "../../packages/core/parse.js";
 import { serializeNote, addConnections } from "../../packages/core/note-document.js";
 import { validateNote } from "../../packages/core/validate-note.js";
+import { importPublicRepositories } from "../../packages/core/github-public-repository-import.js";
+import { normalizeRepositories, buildShareLink } from "../../packages/core/share-link.js";
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -24,6 +26,11 @@ function remember(value) {
     localStorage.setItem("atp-repository", value); // repository name only, never the token
   } catch { /* storage is optional */ }
   return "";
+}
+
+function savedRepositories() {
+  try { return JSON.parse(localStorage.getItem("atp-repositories")) ?? []; }
+  catch { return []; }
 }
 
 /** Disable a control while a request runs, and show any error. */
@@ -185,7 +192,8 @@ $("editor").addEventListener("submit", event => {
     fill(metadata, parseNote(text).body);
 
     const view = document.createElement("a");
-    view.href = "../viewer/index.html?repo=" + encodeURIComponent(info.repository);
+    const group = normalizeRepositories([...savedRepositories(), info.repository]);
+    view.href = buildShareLink(new URL("../viewer/index.html", location.href), group);
     view.textContent = "Preview your repository now";
     $("status").replaceChildren("Saved. The public graph updates every 6 hours. ", view);
   });
@@ -210,9 +218,15 @@ try {
   const data = await (await fetch("../viewer/graph-data.json", { cache: "no-cache" })).json();
   publicNotes = data.nodes;
 } catch { /* linking by hand in the body still works */ }
+if (savedRepositories().length) {
+  // Also offer Notes from the group's repository list.
+  const { graph } = await importPublicRepositories({ repositories: savedRepositories() });
+  const known = new Set(publicNotes.map(note => note.noteUrl));
+  publicNotes = [...publicNotes, ...graph.nodes.filter(note => !known.has(note.noteUrl))];
+}
 $("link-target").replaceChildren(
   option("", publicNotes.length ? "Choose a Note from the graph…" : "No Notes yet (paste links in the Body)"),
-  ...publicNotes.map(note => option(note.noteUrl, note.metadata.title + " — " + note.metadata.author))
+  ...publicNotes.map(note => option(note.noteUrl, note.metadata.title + " — " + (note.metadata.author ?? note.repository)))
 );
 $("plateaus").replaceChildren(
   ...[...new Set(publicNotes.flatMap(note => note.metadata.plateau ?? []))].map(name => option(name, name))

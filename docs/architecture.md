@@ -3,43 +3,15 @@
 
 ## Current Group MVP Scope
 
-This is the authoritative scope for the first release used by a small group of friends. It supersedes the wider account-based journey and backend-dependent features described in the future-direction sections below. Those features are deferred, not required for the Group MVP.
+This is the authoritative scope for the first release used by a small group of friends. Where later sections describe account-based features, treat them as future direction.
 
-### Product boundary
-
-Each participant keeps their own Notes in their own public GitHub repository. ATP Rhizome is a shared reading and visualization space: participants paste repository URLs, the app reads public Markdown Notes, combines them into one graph, resolves links across repositories, and links back to the original GitHub files. GitHub remains the source of truth. ATP Rhizome does not own or edit participant content.
-
-### Minimal architecture
-
-```text
-Participant A public repository ─┐
-Participant B public repository ─┼─> Repository Reader
-Participant C public repository ─┘        |
-                                          v
-                              Parse + Validate + Aggregate
-                                          |
-                                          v
-                                  Graph View Model
-                                          |
-                                          v
-                                 3D Graph + Note Reader
-```
-
-- Deliver the first version as a static frontend where practical.
-- Read public repository data directly from GitHub's public API/raw-content endpoints; do not require participant sign-in or personal access tokens.
-- Reuse the existing core parser, validator, graph builder, graph view model, and 3D Viewer.
-- Read `.atp-rhizome.yml` when a repository has one. Otherwise allow the participant to select Note directories for the current session. Never write a manifest or alter repository contents.
-- Keep the submitted repository collection shareable. With no backend, provide an explicit export/import or share-link mechanism; browser-local storage is only a convenience for one browser and is not a group-wide shared database.
-- Rebuild the derived graph from the current repository collection. Do not treat the generated graph as canonical Note storage.
-- Show clear feedback for GitHub API rate limits, missing repositories, invalid manifests, invalid Notes, and unresolved links.
-
-### Deferred infrastructure and product features
-
-The existing `apps/server/` authentication and repository onboarding prototype, GitHub App setup, OAuth callbacks, session storage, repository creation, topic management, and web-based Note editing are not part of this release. Do not deploy or expand them just to demonstrate the Group MVP. They may be reconsidered after the group validates the reading and graph experience.
-
-The current Group MVP supports public repositories only. A public repository exposes its committed files to anyone; `status: draft` only excludes a Note from the graph and does not make its file private. The UI must communicate this clearly.
-
-
+- Each participant keeps Notes in their own public GitHub repository. There is no central database.
+- Reading needs no sign-in or token. The Viewer combines a list of repositories into one graph and resolves links across them. The public topic-based graph is always shown, and added repositories are merged into it.
+- The list is shared by link (`?repos=owner/a,owner/b`). Browser storage only remembers it for one browser.
+- `.atp-rhizome.yml` limits which folders are read; without it, all Markdown files are read. Reading never changes a repository.
+- Writing is optional: `apps/editor/` creates, edits, and deletes Notes in the participant's own repository with a fine-grained token (Contents: read and write) held in memory only. On first connect it adds `.atp-rhizome.yml` if missing.
+- Deferred: the backend in `apps/server/`, GitHub App sign-in, repository creation, topic management, personal dashboards, private repositories, and choosing Note folders in the Viewer.
+- Public repositories expose every committed file. `status: draft` only hides a Note from the graph.
 
 ## Product direction
 

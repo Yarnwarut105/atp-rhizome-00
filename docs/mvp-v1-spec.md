@@ -3,46 +3,28 @@
 
 ## Current Group MVP Scope (authoritative)
 
-This section defines the agreed first release for a small, invite-based reading group of friends. It narrows the broader product direction described elsewhere in this document. If a later section describes accounts, OAuth, repository provisioning, server-side editing, or member dashboards, treat that material as a deferred future direction—not part of this Group MVP.
+The first release is for a small reading group of friends. Later sections describing accounts, OAuth, repository provisioning, server-side editing, or member dashboards are deferred.
 
-### Product boundary
+### In scope
 
-- Each participant owns and maintains their own public GitHub repository. ATP Rhizome does not create, host, edit, or become the canonical storage for participant Notes.
-- A participant adds a repository by pasting its public GitHub URL into the shared ATP Rhizome website.
-- ATP Rhizome reads the declared or selected Markdown Note files, combines Notes from the submitted repositories, resolves cross-repository links, and displays one shared graph.
-- Selecting a Node opens the original Note on GitHub. Editing and deleting Notes happen in the participant's own repository.
-- Public repositories only. The interface must clearly warn that all committed files in a public repository are publicly accessible, including files marked `draft`.
+- Participants own their public repositories; there is no central database.
+- Anyone can add public repository URLs without signing in. Their Notes appear in one graph and cross-repository links resolve.
+- The repository list is shared with a link. Local browser storage is a convenience, not a shared store.
+- Folders come from `.atp-rhizome.yml`; without it, all Markdown files are read.
+- Optional web editor: create, edit, and delete your own Notes with a fine-grained token limited to your repository.
+- Selecting a Node shows the Note and links to the original on GitHub.
 
-### Minimal technical approach
+### Out of scope
 
-- Prefer a static frontend that reads public repository data directly from GitHub's public API/raw-content endpoints. No participant GitHub token is required for public repositories.
-- Parse, validate, aggregate, and render the submitted repositories in the browser for the first group MVP. Reuse the existing core parser, validator, graph builder/view model, and 3D Viewer where practical.
-- Do not introduce a central database for Note bodies or relationships. The graph is derived data and can be rebuilt from the current repository list.
-- The repository list must be shareable among group members so they can explore the same collection. For the no-backend MVP, use an explicit export/import or share-link mechanism; browser-local storage may remember each member's own list but must not be mistaken for a group-wide shared store.
-- Use `.atp-rhizome.yml` when present to identify Note directories. If it is absent, let the participant select the Note directories in the UI for that session; do not write a manifest or modify the repository automatically.
+Accounts, OAuth, GitHub App sign-in, backend and sessions, creating repositories, changing topics, private content, real-time collaboration, and selecting Note folders in the Viewer (planned later).
 
-### Explicitly out of scope for the Group MVP
+### Acceptance criteria
 
-- Accounts, sign-in, OAuth, GitHub App installation, and access-token handling.
-- Backend API, server-side sessions, durable session storage, and deployment of the existing authentication service.
-- Creating repositories from a template or changing repository topics.
-- Writing manifests, moving files, or modifying any participant repository.
-- Creating, editing, or deleting Notes through ATP Rhizome.
-- My Nodes, personal dashboards, notifications, and real-time collaboration.
-- Private repositories and private content.
-
-### Group MVP acceptance criteria
-
-- A participant can paste a public GitHub repository URL without signing in.
-- The website can discover or let the participant select the Note directories without changing the repository.
-- Notes from multiple submitted repositories appear in one graph.
-- Links between Notes resolve across repository boundaries when both Notes are present.
-- A Node can be opened at its original GitHub source.
-- Refreshing rebuilds the graph from the current submitted repository list; removed repositories and deleted Notes do not remain as stale Nodes after a successful rebuild.
-- The group can exchange the repository list and reproduce the same graph without relying on a central account or database.
-- GitHub API rate limits, inaccessible repositories, invalid manifests, and invalid Notes are reported clearly without silently corrupting the graph.
-
-
+- Add a public repository without signing in; several repositories form one graph.
+- Links resolve across repositories when both Notes are present.
+- A share link reproduces the same graph.
+- Refreshing rebuilds from the current list; removed repositories and deleted Notes disappear.
+- Unreadable repositories are reported without breaking the others. Invalid Markdown front matter is skipped.
 
 ## Purpose
 

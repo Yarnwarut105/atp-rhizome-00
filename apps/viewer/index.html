@@ -33,13 +33,16 @@
     <div id="toolbar">
       <input id="search" type="search" placeholder="Search by title or author" aria-label="Search Notes" />
       <div id="type-filters" role="group" aria-label="Filter by Note type"></div>
-      <details>
-        <summary>Preview your repository</summary>
+      <details id="collection">
+        <summary>Group repositories</summary>
         <form id="repository-import">
-          <input id="repository-url" type="url" aria-label="GitHub repository URL"
-            placeholder="https://github.com/owner/repository" required />
-          <button id="import-button" type="submit">Import</button>
+          <input id="repository-url" aria-label="GitHub repository" placeholder="owner/repository or GitHub URL" required />
+          <button id="import-button" type="submit">Add</button>
+          <button id="share-button" type="button">Copy share link</button>
         </form>
+        <ul id="repository-list"></ul>
+        <p>Public repositories only: every committed file is public, including drafts.
+          Send the share link so others see the same graph.</p>
       </details>
     </div>
 

@@ -9,7 +9,7 @@ Header (name, links: About, Graph, Write) · hero (title, short text, "Explore 3
 | Region | ID | Content |
 |---|---|---|
 | Header | `viewer-header` | Name, tagline, "Write a Note", "How to read the graph" (collapsible) |
-| Toolbar | `toolbar` | `search`, `type-filters` (6 toggles), "Preview your repository" (`repository-url`, `import-button`) |
+| Toolbar | `toolbar` | `search`, `type-filters` (6 toggles), "Group repositories" (`repository-url`, `import-button`, `share-button`, `repository-list` with Remove buttons) |
 | Canvas | `graph` | 3D graph |
 | Note list | `note-list` | One button per Note; the selected one is marked |
 | Note panel | `node-details` | `node-title`, `node-metadata`, `open-note`, `reply-note`, `node-body`, `node-links` (Links to / Linked from / Same plateau) |
@@ -17,7 +17,7 @@ Header (name, links: About, Graph, Write) · hero (title, short text, "Explore 3
 
 Graph elements: sphere = Note (color = type) · diamond = plateau · dark line = link · light line = same plateau · selected Note is larger and unrelated items fade.
 
-States to design: loading · no Notes yet · Note selected · import failed · 3D not available.
+States to design: loading · no Notes yet · Note selected · repository list empty (public graph) or filled · one repository failed to load · share link copied · 3D not available.
 
 ## 3. Editor — `apps/editor/index.html`
 | Step | IDs | Content |

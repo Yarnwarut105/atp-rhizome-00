@@ -3,7 +3,9 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createGraphViewModel } from "../../packages/core/graph-view-model.js";
 import { buildRelationGraph, plateausOf } from "../../packages/core/relation-graph.js";
 import { parseNote } from "../../packages/core/parse.js";
-import { importPublicGitHubRepository } from "../../packages/core/github-public-repository-import.js";
+import { importPublicRepositories } from "../../packages/core/github-public-repository-import.js";
+import { mergeGraphs } from "../../packages/core/merge-graphs.js";
+import { normalizeRepositories, repositoriesFromSearch, buildShareLink } from "../../packages/core/share-link.js";
 
 const TYPES = {
   interpretation: ["Interpretation", "#64b5f6"],
@@ -282,21 +284,89 @@ for (const [type, [label, color]] of Object.entries(TYPES)) {
 }
 $("search").addEventListener("input", refresh);
 
-let imported = false;
-$("repository-import").addEventListener("submit", async event => {
-  event.preventDefault();
-  imported = true;
-  $("import-button").disabled = true;
-  status.textContent = "Reading repository…";
-  try {
-    const result = await importPublicGitHubRepository({
-      repositoryUrl: $("repository-url").value.trim()
+/* The group's repository list: taken from a share link, else remembered in this browser. */
+const STORAGE_KEY = "atp-repositories";
+let repositories = [];
+let loadNumber = 0;
+
+function savedRepositories() {
+  try { return normalizeRepositories(JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? []); }
+  catch { return []; }
+}
+
+function renderCollection() {
+  $("repository-list").replaceChildren(...repositories.map(name => {
+    const item = element("li", name + " ");
+    const remove = element("button", "Remove");
+    remove.type = "button";
+    remove.addEventListener("click", () => setRepositories(repositories.filter(r => r !== name)));
+    item.appendChild(remove);
+    return item;
+  }));
+  $("share-button").disabled = !repositories.length;
+}
+
+/** The public graph is always the base; repositories in the list are added on top. */
+async function loadGraph() {
+  const current = ++loadNumber;
+  status.textContent = "Loading…";
+  const problems = [];
+
+  const publicGraph = await fetch("./graph-data.json", { cache: "no-cache" })
+    .then(response => {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    })
+    .catch(error => {
+      problems.push("Could not load the public graph: " + error.message);
+      return { nodes: [], edges: [] };
     });
-    showGraph(result.graph, result.repository);
+
+  let graph = publicGraph;
+  let label = "Public graph";
+  if (repositories.length) {
+    const result = await importPublicRepositories({ repositories });
+    graph = mergeGraphs(publicGraph, result.graph);
+    label = "Public graph + " + result.imported.length + " repositories";
+    for (const failure of result.failed) {
+      problems.push("Could not read " + failure.repository + ": " + failure.message);
+    }
+  }
+  if (current !== loadNumber) return;
+  try {
+    showGraph(graph, label);
+    if (problems.length) status.textContent += " · " + problems.join(" · ");
   } catch (error) {
-    status.textContent = "Import failed: " + error.message;
-  } finally {
-    $("import-button").disabled = false;
+    status.textContent = "Could not show the graph: " + error.message;
+  }
+}
+
+function setRepositories(next) {
+  repositories = next;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* optional */ }
+  history.replaceState(null, "", buildShareLink(location.href, next));
+  renderCollection();
+  loadGraph();
+}
+
+$("repository-import").addEventListener("submit", event => {
+  event.preventDefault();
+  const added = normalizeRepositories([$("repository-url").value]);
+  if (!added.length) {
+    status.textContent = "Enter owner/repository or a GitHub repository URL.";
+    return;
+  }
+  $("repository-url").value = "";
+  setRepositories(normalizeRepositories([...repositories, ...added]));
+});
+
+$("share-button").addEventListener("click", async () => {
+  const link = buildShareLink(location.href, repositories);
+  try {
+    await navigator.clipboard.writeText(link);
+    status.textContent = "Share link copied.";
+  } catch {
+    status.textContent = "Copy this link: " + link;
   }
 });
 
@@ -309,17 +379,8 @@ try {
   container.textContent = "3D is not available on this device. You can still read Notes from the list.";
 }
 
-const requested = new URLSearchParams(location.search).get("repo");
-if (requested) {
-  $("repository-url").value = requested.includes("://") ? requested : "https://github.com/" + requested;
-  $("repository-import").requestSubmit();
-}
-
-try {
-  const response = await fetch("./graph-data.json", { cache: "no-cache" });
-  if (!response.ok) throw new Error("HTTP " + response.status);
-  const data = await response.json();
-  if (!imported) showGraph(data, "Public graph");
-} catch (error) {
-  if (!imported) status.textContent = "Could not load the public graph: " + error.message;
-}
+const shared = repositoriesFromSearch(location.search);
+// A share link adds to what this browser already remembers, so nothing is lost.
+repositories = normalizeRepositories([...savedRepositories(), ...shared]);
+if (shared.length) setRepositories(repositories);
+else { renderCollection(); loadGraph(); }
