@@ -17,19 +17,25 @@
   <main>
     <section>
       <h2>Your repository</h2>
-      <p>Write on GitHub's own page. No token needed, only a GitHub sign-in. Your repository must be public.</p>
+      <p>Write on GitHub's own page. No token needed, only a GitHub sign-in.</p>
+      <p>No repository yet? Open <a href="https://github.com/new" target="_blank" rel="noopener noreferrer">github.com/new</a>, type any name (for example <b>my-notes</b>), choose <b>Public</b>, tick <b>Add a README file</b>, and create it. Then enter <b>your-username/my-notes</b> below.</p>
       <form id="form">
         <label>Repository <input id="repository" placeholder="username/repository" required /></label>
         <label>Plateau / topic (optional, comma separated) <input id="plateau" /></label>
         <div id="reply" hidden>
           <p>Replying to: <b id="reply-title"></b></p>
         </div>
-        <button id="open">Open the GitHub editor</button>
+        <button id="open">Prepare my Note</button>
       </form>
     </section>
+    <section id="result" hidden>
+      <h2>Your Note is ready</h2>
+      <p><a id="note-link" class="button" target="_blank" rel="noopener noreferrer">Open the Note in GitHub</a></p>
+      <p>On GitHub, edit the title and text, then press <b>Commit changes</b>.</p>
+    </section>
     <section id="setup" hidden>
-      <h2>First time with this repository</h2>
-      <p>Add the small settings file once so your Notes are found, then come back.</p>
+      <h2>Optional: appear in the public graph</h2>
+      <p>Not needed to see your Notes in the graph (add your repository under Group repositories). Create this file once if you want your Notes found automatically.</p>
       <a id="manifest-link" target="_blank" rel="noopener noreferrer">Create .atp-rhizome.yml on GitHub</a>
     </section>
     <section>

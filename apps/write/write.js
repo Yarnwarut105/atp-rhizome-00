@@ -56,15 +56,13 @@ $("form").addEventListener("submit", async event => {
       repository, branch, filename: "notes/" + date + "-" + id.slice(0, 8) + ".md", content
     });
 
-    const needsManifest = !(await hasManifest(repository, branch));
-    $("setup").hidden = !needsManifest;
+    $("note-link").href = link;
+    $("result").hidden = false;
     $("manifest-link").href = buildNewFileLink({
       repository, branch, filename: ".atp-rhizome.yml", content: MANIFEST_TEXT
     });
-    $("status").textContent = needsManifest
-      ? "Create the settings file first (below), then press the button again."
-      : "Opening GitHub…";
-    if (!needsManifest) window.open(link, "_blank", "noopener");
+    $("setup").hidden = await hasManifest(repository, branch);
+    $("status").textContent = "Ready. Press “Open the Note in GitHub”.";
   } catch (error) {
     $("status").textContent = error.message === "private"
       ? "This repository is private. Public repositories only."
