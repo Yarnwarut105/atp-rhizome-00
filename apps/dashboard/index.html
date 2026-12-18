@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f6f5f1" />
   <title>My Rhizome — ATP Rhizome</title>
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="../wireframe.css" />
 </head>
 <body>
   <header class="topbar">
@@ -20,15 +20,15 @@
     <section class="welcome">
       <p class="eyebrow">YOUR SPACE FOR CONNECTING IDEAS</p>
       <h1>My Rhizome</h1>
-      <p class="intro">พื้นที่ส่วนตัวสำหรับอ่าน เขียน และเชื่อมโยงความคิดของคุณกับชุมชน ATP Rhizome</p>
+      <p class="intro">Your space to read, write, and connect ideas with the ATP Rhizome community.</p>
     </section>
 
     <section id="signed-out" class="panel signed-out" hidden>
       <div class="illustration" aria-hidden="true">✳</div>
-      <h2>เริ่มต้นพื้นที่ความคิดของคุณ</h2>
-      <p>เข้าสู่ระบบด้วย GitHub เพื่อดูพื้นที่ของคุณและสร้าง Repository สำหรับ Notes</p>
-      <button id="login-button" class="button primary" type="button">เข้าสู่ระบบด้วย GitHub</button>
-      <p class="small-note">คุณยังคงเป็นเจ้าของ Repository และ Notes ของตัวเอง</p>
+      <h2>Start your space</h2>
+      <p>Sign in with GitHub to see your spaces and create a repository for Notes.</p>
+      <button id="login-button" class="button primary" type="button">Sign in with GitHub</button>
+      <p class="small-note">You keep ownership of your repository and Notes.</p>
     </section>
 
     <section id="dashboard" hidden>
@@ -38,63 +38,63 @@
           <h2 id="profile-name">GitHub member</h2>
           <p id="profile-handle" class="muted"></p>
         </div>
-        <button id="logout-button" class="button secondary" type="button">ออกจากระบบ</button>
+        <button id="logout-button" class="button secondary" type="button">Sign out</button>
       </div>
 
       <section id="installation-panel" class="notice" hidden>
         <div>
-          <h3>เชื่อมต่อ GitHub App</h3>
-          <p>ติดตั้ง ATP Rhizome App เพื่ออนุญาตให้สร้างพื้นที่ Repository จาก Template ได้สะดวกขึ้น</p>
+          <h3>Connect the GitHub App</h3>
+          <p>Install the ATP Rhizome App to create repositories from the template.</p>
         </div>
-        <a id="install-link" class="button primary" href="#" target="_blank" rel="noopener noreferrer">ติดตั้ง GitHub App</a>
+        <a id="install-link" class="button primary" href="#" target="_blank" rel="noopener noreferrer">Install GitHub App</a>
       </section>
 
       <section class="content-section">
         <div class="section-heading">
           <div>
             <p class="eyebrow">YOUR PUBLIC NOTES SPACES</p>
-            <h2>พื้นที่ของฉัน</h2>
+            <h2>My spaces</h2>
           </div>
-          <button id="refresh-button" class="button secondary" type="button">รีเฟรช</button>
+          <button id="refresh-button" class="button secondary" type="button">Refresh</button>
         </div>
         <div id="repository-list" class="repository-grid" aria-live="polite">
-          <p class="muted">กำลังโหลด Repository…</p>
+          <p class="muted">Loading repositories…</p>
         </div>
       </section>
 
 
       <section class="content-section create-section" id="onboarding-section">
         <p class="eyebrow">BRING YOUR EXISTING NOTES</p>
-        <h2>เพิ่ม Repository ที่มีอยู่แล้ว</h2>
-        <p class="muted">เลือก Repository สาธารณะที่คุณเป็นเจ้าของ แล้วตรวจสอบโฟลเดอร์ Markdown ก่อนยืนยัน ระบบจะเพิ่มไฟล์ .atp-rhizome.yml และ Topic atp-rhizome โดยไม่ย้ายหรือแก้ไข Note เดิม</p>
+        <h2>Add an existing repository</h2>
+        <p class="muted">Pick a public repository you own and review its Markdown folders. ATP Rhizome adds .atp-rhizome.yml and the atp-rhizome topic without moving or editing your Notes.</p>
         <form id="onboard-inspect-form" class="create-form">
-          <label for="onboard-repository-name">ชื่อ Repository ของคุณ</label>
+          <label for="onboard-repository-name">Your repository name</label>
           <div class="form-row">
-            <input id="onboard-repository-name" type="text" pattern="[A-Za-z0-9_.-]+" maxlength="100" placeholder="เช่น my-reading-notes" autocomplete="off" required />
-            <button id="inspect-button" class="button secondary" type="submit">ตรวจสอบ</button>
+            <input id="onboard-repository-name" type="text" pattern="[A-Za-z0-9_.-]+" maxlength="100" placeholder="e.g. my-reading-notes" autocomplete="off" required />
+            <button id="inspect-button" class="button secondary" type="submit">Inspect</button>
           </div>
         </form>
         <div id="onboard-review" class="onboard-review" hidden>
-          <h3 id="onboard-repository-title">เลือกโฟลเดอร์ Note</h3>
-          <p class="muted">เลือกเฉพาะโฟลเดอร์ที่มีไฟล์ Markdown ที่ต้องการเผยแพร่ใน Graph</p>
+          <h3 id="onboard-repository-title">Choose Note folders</h3>
+          <p class="muted">Select only the folders you want in the graph.</p>
           <div id="onboard-directory-list" class="directory-list"></div>
-          <label class="consent-row"><input id="onboard-confirm-checkbox" type="checkbox" /> ฉันยืนยันให้ ATP Rhizome สร้าง Manifest และเพิ่ม Topic ใน Public Repository นี้</label>
-          <button id="onboard-confirm-button" class="button primary" type="button" disabled>ยืนยันเข้าร่วม ATP Rhizome</button>
+          <label class="consent-row"><input id="onboard-confirm-checkbox" type="checkbox" /> I allow ATP Rhizome to create the manifest and add the topic to this public repository.</label>
+          <button id="onboard-confirm-button" class="button primary" type="button" disabled>Join ATP Rhizome</button>
         </div>
         <p id="onboard-message" class="form-message" role="status"></p>
       </section>
 
       <section class="content-section create-section">
         <p class="eyebrow">START A NEW SPACE</p>
-        <h2>สร้างพื้นที่ใหม่</h2>
-        <p class="muted">ระบบจะสร้าง Public Repository จาก Template และเพิ่มเข้าระบบค้นพบของ ATP Rhizome ให้อัตโนมัติ</p>
+        <h2>Create a new space</h2>
+        <p class="muted">A public repository is created from the template and made discoverable.</p>
         <form id="create-form" class="create-form">
-          <label for="repository-name">ชื่อ Repository</label>
+          <label for="repository-name">Repository name</label>
           <div class="form-row">
-            <input id="repository-name" name="name" type="text" minlength="1" maxlength="100" pattern="[A-Za-z0-9_.-]+" placeholder="เช่น my-deleuze-notes" autocomplete="off" required />
-            <button id="create-button" class="button primary" type="submit">สร้างพื้นที่</button>
+            <input id="repository-name" name="name" type="text" minlength="1" maxlength="100" pattern="[A-Za-z0-9_.-]+" placeholder="e.g. my-deleuze-notes" autocomplete="off" required />
+            <button id="create-button" class="button primary" type="submit">Create</button>
           </div>
-          <p class="small-note">Repository จะเป็นสาธารณะ เพื่อให้ Notes ที่เผยแพร่เชื่อมต่อกับกราฟรวมได้</p>
+          <p class="small-note">The repository is public so published Notes can join the shared graph.</p>
           <p id="form-message" class="form-message" role="status"></p>
         </form>
       </section>

@@ -1,5 +1,31 @@
 # ATP Rhizome — MVP v1 Specification
 
+
+## Current Group MVP Scope (authoritative)
+
+The first release is for a small reading group of friends. Later sections describing accounts, OAuth, repository provisioning, server-side editing, or member dashboards are deferred.
+
+### In scope
+
+- Participants own their public repositories; there is no central database.
+- Anyone can add public repository URLs without signing in. Their Notes appear in one graph and cross-repository links resolve.
+- The repository list is shared with a link. Local browser storage is a convenience, not a shared store.
+- Folders come from `.atp-rhizome.yml`; without it, all Markdown files are read.
+- Optional web editor: create, edit, and delete your own Notes with a fine-grained token limited to your repository.
+- Selecting a Node shows the Note and links to the original on GitHub.
+
+### Out of scope
+
+Accounts, OAuth, GitHub App sign-in, backend and sessions, creating repositories, changing topics, private content, real-time collaboration, and selecting Note folders in the Viewer (planned later).
+
+### Acceptance criteria
+
+- Add a public repository without signing in; several repositories form one graph.
+- Links resolve across repositories when both Notes are present.
+- A share link reproduces the same graph.
+- Refreshing rebuilds from the current list; removed repositories and deleted Notes disappear.
+- Unreadable repositories are reported without breaking the others. Invalid Markdown front matter is skipped.
+
 ## Purpose
 
 This document defines the first shared data and participation contract for ATP Rhizome. It is a design specification; items described here are not necessarily implemented yet.

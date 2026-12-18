@@ -1,0 +1,51 @@
+/* Wireframe only: layout and boxes, no visual design. Replace with the Figma design. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #222; background: #fff; }
+a { color: inherit; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 16px; }
+h3 { font-size: 14px; }
+input, textarea, select, button, .button {
+  font: inherit; font-size: 14px; padding: 6px 10px; color: #222; background: #fff; border: 1px solid #888;
+}
+button, .button { cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+label { display: block; margin-bottom: 10px; }
+label > input:not([type="checkbox"]), label > textarea, label > select { display: block; width: 100%; }
+header, section, article, fieldset, footer, #toolbar, #side, #graph-container, .notice, .repo-card {
+  border: 1px dashed #bbb; padding: 12px; margin: 8px;
+}
+
+/* Graph page */
+#app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+#viewer-status { margin: 0; padding: 8px 16px; font-size: 13px; }
+#toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#type-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+#type-filters button::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--color);
+}
+#type-filters button[aria-pressed="false"] { opacity: 0.4; }
+#workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 360px; border: 0; margin: 0; padding: 0; }
+#graph-container { min-width: 0; min-height: 0; overflow: hidden; }
+#graph { width: 100%; height: 100%; }
+#side { min-height: 0; overflow: auto; }
+#note-list { display: flex; flex-direction: column; gap: 4px; }
+#note-list button { text-align: left; }
+#note-list button[aria-current="true"] { border-width: 3px; }
+#node-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#node-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; }
+#node-links { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* Editor and dashboard */
+body:not(:has(#app)) { max-width: 800px; margin: 0 auto; padding: 8px; }
+.row, .form-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.row select, .form-row input { flex: 1; min-width: 0; }
+.topbar, .footer, .profile-row, .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+#status { position: sticky; top: 0; background: #fff; font-weight: bold; }
+
+@media (max-width: 760px) {
+  #app { height: auto; }
+  #workspace { grid-template-columns: 1fr; }
+  #graph-container { height: 55vh; }
+}

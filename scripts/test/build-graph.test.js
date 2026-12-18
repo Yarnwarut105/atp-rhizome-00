@@ -241,3 +241,20 @@ Duplicate body`
   assert.equal(graph.edges[0].target, UUID_A);
   assert.equal(invalid.length, 1);
 });
+
+test("includes frontmatter links once, even when the body repeats them", () => {
+  const note = (id, path, extra, body) => ({
+    owner: "a", repository: "b", branch: "main", path,
+    markdown: `---\nid: "${id}"\ntitle: T\nauthor: A\ntype: question\ndate: "2026-12-17"\n${extra}---\n${body}`
+  });
+  const url = "https://github.com/a/b/blob/main/notes/y.md";
+  const declared = `links:\n  - "${url}"\n`;
+
+  for (const body of ["text", `[y](${url})`]) {
+    const graph = buildPublicGraph([
+      note(UUID_A, "notes/x.md", declared, body),
+      note(UUID_B, "notes/y.md", "", "")
+    ]);
+    assert.deepEqual(graph.edges.map(edge => [edge.source, edge.target]), [[UUID_A, UUID_B]]);
+  }
+});

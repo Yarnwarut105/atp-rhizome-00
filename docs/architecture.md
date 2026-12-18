@@ -1,5 +1,18 @@
 # ATP Rhizome — Software Architecture
 
+
+## Current Group MVP Scope
+
+This is the authoritative scope for the first release used by a small group of friends. Where later sections describe account-based features, treat them as future direction.
+
+- Each participant keeps Notes in their own public GitHub repository. There is no central database.
+- Reading needs no sign-in or token. The Viewer combines a list of repositories into one graph and resolves links across them. The public topic-based graph is always shown, and added repositories are merged into it.
+- The list is shared by link (`?repos=owner/a,owner/b`). Browser storage only remembers it for one browser.
+- `.atp-rhizome.yml` limits which folders are read; without it, all Markdown files are read. Reading never changes a repository.
+- Writing is optional: `apps/editor/` creates, edits, and deletes Notes in the participant's own repository with a fine-grained token (Contents: read and write) held in memory only. On first connect it adds `.atp-rhizome.yml` if missing.
+- Deferred: the backend in `apps/server/`, GitHub App sign-in, repository creation, topic management, personal dashboards, private repositories, and choosing Note folders in the Viewer.
+- Public repositories expose every committed file. `status: draft` only hides a Note from the graph.
+
 ## Product direction
 
 ATP Rhizome is a user-first reading and note-making platform for people who want to read, write, and connect ideas about Deleuze. Users should not need to understand Git, Markdown, or GitHub to participate.
@@ -79,7 +92,7 @@ The graph contains metadata and link structure only. It must not contain full No
 
 ### Static Graph Viewer
 
-GitHub Pages serves the public Viewer and graph JSON. The Viewer uses the deterministic 3D sphere layout currently implemented. Force-directed layout and advanced graph physics remain deferred. Selecting a node fetches the corresponding public Markdown file.
+GitHub Pages serves the public Viewer and graph JSON. The Viewer loads `graph-data.json` on open, groups Notes around plateau hubs, and uses a small deterministic force-directed layout computed once. Animated graph physics remain deferred. Selecting a node fetches the corresponding public Markdown file.
 
 ## Public graph data contract
 
@@ -110,7 +123,7 @@ The editor should help users insert valid Note links, but saved content remains 
 - Retrieve Markdown files in small concurrent batches.
 - Cache the static graph through GitHub Pages/CDN.
 - Limit discovery to repositories explicitly participating through the topic.
-- Keep GitHub API operations on the backend and handle rate limits and token expiry.
+- Keep GitHub App operations on the backend and handle rate limits and token expiry. The interim web editor (`apps/editor/`) is the exception: it calls GitHub from the browser with a participant's fine-grained token held in memory only.
 
 ## Copyright and content boundary
 

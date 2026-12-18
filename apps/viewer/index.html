@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ATP Rhizome — Graph Viewer</title>
-  <link rel="stylesheet" href="./style.css" />
+  <title>ATP Rhizome — Shared reading space</title>
+  <link rel="stylesheet" href="../wireframe.css" />
   <script type="importmap">
     {
       "imports": {
@@ -18,37 +18,51 @@
   <main id="app">
     <header id="viewer-header">
       <h1>ATP Rhizome</h1>
-      <p>Explore connections between public Notes</p>
+      <p>Read together and see how ideas connect · <a href="../editor/index.html">Write a Note</a></p>
+      <details>
+        <summary>How to read the graph</summary>
+        <ul>
+          <li>A sphere is a Note. Its color shows the Note type.</li>
+          <li>Solid dark line: the writer linked one Note to another. The reason is under “Connections” in the Note.</li>
+          <li>Diamond with light lines: Notes on the same plateau (topic).</li>
+          <li>Connected items tend to sit closer. Distance does not measure similarity of content.</li>
+        </ul>
+      </details>
     </header>
 
-    <form id="repository-import">
-      <label for="repository-url">GitHub Public Repository URL</label>
-      <div class="import-controls">
-        <input
-          id="repository-url"
-          name="repositoryUrl"
-          type="url"
-          placeholder="https://github.com/owner/repository"
-          autocomplete="url"
-          required
-        />
-        <button id="import-button" type="submit">Import Repository</button>
-      </div>
-      <p>Enter a public GitHub repository to read its Markdown Notes.</p>
-    </form>
+    <div id="toolbar">
+      <input id="search" type="search" placeholder="Search by title or author" aria-label="Search Notes" />
+      <div id="type-filters" role="group" aria-label="Filter by Note type"></div>
+      <details id="collection">
+        <summary>Group repositories</summary>
+        <form id="repository-import">
+          <input id="repository-url" aria-label="GitHub repository" placeholder="owner/repository or GitHub URL" required />
+          <button id="import-button" type="submit">Add</button>
+          <button id="share-button" type="button">Copy share link</button>
+        </form>
+        <ul id="repository-list"></ul>
+        <p>Public repositories only: every committed file is public, including drafts.
+          Send the share link so others see the same graph.</p>
+      </details>
+    </div>
 
-    <section id="graph-container">
-      <div id="graph"></div>
-      <aside id="node-details">
-        <h2>Note Details</h2>
-        <p id="node-title">Import a repository, then select a node.</p>
-        <pre id="node-metadata"></pre>
-        <pre id="node-body"></pre>
-        <h3>Connected Notes</h3>
-        <div id="node-links"></div>
+    <section id="workspace">
+      <div id="graph-container"><div id="graph"></div></div>
+      <aside id="side">
+        <nav id="note-list" aria-label="Note list"></nav>
+        <article id="node-details" hidden>
+          <h2 id="node-title"></h2>
+          <p id="node-metadata"></p>
+          <div id="node-actions">
+            <a id="open-note" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+            <a id="reply-note">Reply to this Note</a>
+          </div>
+          <div id="node-body"></div>
+          <div id="node-links"></div>
+        </article>
       </aside>
     </section>
-    <p id="viewer-status" role="status" aria-live="polite">Waiting for a public repository URL.</p>
+    <p id="viewer-status" role="status" aria-live="polite">Loading the public graph…</p>
   </main>
   <script type="module" src="./viewer.js"></script>
 </body>

@@ -97,7 +97,17 @@ export function buildPublicGraph(records, { onInvalid = () => {} } = {}) {
       record.repository.toLowerCase() + ":" + record.path;
     candidates.push({ record, parsed, sourceKey });
 
-    for (const link of extractGitHubNoteLinks(parsed.body)) {
+    const declared = (parsed.metadata.links ?? []).flatMap(url => {
+      const targetId = canonicalizeGitHubNoteUrl(url);
+      return targetId ? [{ url, targetId }] : [];
+    });
+    const bodyLinks = extractGitHubNoteLinks(parsed.body);
+    const inBody = new Set(bodyLinks.map(link => link.targetId));
+    const extra = new Map(declared
+      .filter(link => !inBody.has(link.targetId))
+      .map(link => [link.targetId, link]));
+
+    for (const link of [...bodyLinks, ...extra.values()]) {
       pendingLinks.push({
         sourceId: parsed.metadata.id,
         sourceKey,

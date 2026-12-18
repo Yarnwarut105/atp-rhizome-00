@@ -1,5 +1,6 @@
 import { parseNote } from "./parse.js";
 import { parseGitHubRepositoryInput } from "./parse-github-repository-input.js";
+import { parseRepositoryManifest, isPathWithinNoteDirectories } from "./parse-manifest.js";
 
 const API = "https://api.github.com";
 const FILE_BATCH_SIZE = 8;
@@ -95,7 +96,13 @@ function makeGraph(records) {
   const pendingEdges = [];
 
   for (const record of records) {
-    const parsed = parseNote(record.markdown);
+    let parsed;
+    try {
+      parsed = parseNote(record.markdown);
+    } catch {
+      continue; // one broken file must not abort the whole import
+    }
+    if (String(parsed.metadata.status ?? "").toLowerCase() === "draft") continue;
     const id = repositoryNoteKey(record.owner, record.repository, record.path);
     const encodedBranch = encodeURIComponent(record.branch);
     const encodedFilePath = encodePath(record.path);
@@ -122,7 +129,18 @@ function makeGraph(records) {
         record.repository + "/" + encodedBranch + "/" + encodedFilePath
     });
 
-    for (const link of extractMarkdownLinks(parsed.body, record)) {
+    const declared = (Array.isArray(parsed.metadata.links) ? parsed.metadata.links : [])
+      .flatMap(value => {
+        const resolved = typeof value === "string" ? resolveMarkdownTarget(value, record) : null;
+        return resolved ? [resolved] : [];
+      });
+    const bodyLinks = extractMarkdownLinks(parsed.body, record);
+    const inBody = new Set(bodyLinks.map(link => link.targetKey));
+    const extra = new Map(declared
+      .filter(link => !inBody.has(link.targetKey))
+      .map(link => [link.targetKey, link]));
+
+    for (const link of [...bodyLinks, ...extra.values()]) {
       pendingEdges.push({
         source: id,
         targetKey: link.targetKey,
@@ -148,13 +166,10 @@ function makeGraph(records) {
 }
 
 /**
- * Import all Markdown files from one public GitHub repository.
- * The operation is read-only and uses unauthenticated GitHub endpoints.
+ * Read the Note files of one public repository. A .atp-rhizome.yml manifest
+ * limits which folders are read; without one, all Markdown files are read.
  */
-export async function importPublicGitHubRepository({
-  repositoryUrl,
-  fetchImpl = fetch
-}) {
+async function readRepository(repositoryUrl, fetchImpl) {
   if (typeof fetchImpl !== "function") {
     throw new TypeError("fetchImpl must be a function");
   }
@@ -201,10 +216,23 @@ export async function importPublicGitHubRepository({
     throw new Error("GitHub returned an invalid repository file tree");
   }
 
+  let notePaths = null;
+  if (treeData.tree.some(file => file.path === ".atp-rhizome.yml")) {
+    const response = await fetchImpl("https://raw.githubusercontent.com/" +
+      encodeURIComponent(parsedInput.owner) + "/" +
+      encodeURIComponent(parsedInput.repository) + "/" +
+      encodeURIComponent(branch) + "/.atp-rhizome.yml");
+    if (!response.ok) throw new Error("Unable to read .atp-rhizome.yml");
+    const manifest = parseRepositoryManifest(await response.text());
+    if (!manifest.valid) throw new Error("Invalid .atp-rhizome.yml: " + manifest.errors.join("; "));
+    notePaths = manifest.notePaths;
+  }
+
   const markdownFiles = treeData.tree.filter(file =>
     file.type === "blob" &&
     typeof file.path === "string" &&
-    /\.(md|markdown)$/i.test(file.path)
+    /\.(md|markdown)$/i.test(file.path) &&
+    (!notePaths || isPathWithinNoteDirectories(file.path, notePaths))
   );
 
   const records = [];
@@ -232,9 +260,45 @@ export async function importPublicGitHubRepository({
     records.push(...contents);
   }
 
-  return {
-    repository: parsedInput.fullName,
-    branch,
-    graph: makeGraph(records)
-  };
+  return { repository: parsedInput.fullName, branch, records };
+}
+
+/**
+ * Import the Notes of one public GitHub repository.
+ * The operation is read-only and uses unauthenticated GitHub endpoints.
+ */
+export async function importPublicGitHubRepository({ repositoryUrl, fetchImpl = fetch }) {
+  if (typeof fetchImpl !== "function") {
+    throw new TypeError("fetchImpl must be a function");
+  }
+  const { repository, branch, records } = await readRepository(repositoryUrl, fetchImpl);
+  return { repository, branch, graph: makeGraph(records) };
+}
+
+/**
+ * Combine several repositories into one graph, so links between them resolve.
+ * A repository that cannot be read is reported and does not stop the others.
+ */
+export async function importPublicRepositories({
+  repositories,
+  fetchImpl = (...args) => fetch(...args)
+}) {
+  const imported = [];
+  const failed = [];
+  const records = [];
+  const seen = new Set();
+
+  for (const value of repositories) {
+    try {
+      const key = parseGitHubRepositoryInput(value).fullName.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const result = await readRepository(value, fetchImpl);
+      imported.push(result.repository);
+      records.push(...result.records);
+    } catch (error) {
+      failed.push({ repository: value, message: error.message });
+    }
+  }
+  return { imported, failed, graph: makeGraph(records) };
 }
