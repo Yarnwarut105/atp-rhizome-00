@@ -35,7 +35,11 @@ The initial My Rhizome frontend is in [`apps/dashboard/`](apps/dashboard/). It i
 - [Note authoring template](docs/note-template.md)
 - [UI structure for the Figma design](docs/ui-structure.md)
 
-## Web Note editor
+## Writing Notes
+
+[`apps/write/`](apps/write/) is the easiest way: it opens GitHub's own editor with a prefilled Note, so contributors need only a GitHub sign-in and a public repository. No token, server, or database.
+
+## Web Note editor (advanced)
 
 [`apps/editor/`](apps/editor/) creates, edits, and deletes Notes in the participant's own public repository directly from the browser, with no server or database. Each participant supplies a fine-grained GitHub token limited to that repository (Contents: read and write). The page keeps the token in memory only and loads no third-party scripts. Signing in with GitHub instead of a token still requires the backend in `apps/server/`.
 

@@ -31,6 +31,9 @@ States to design: loading · no Notes yet · Note selected · repository list em
 
 States to design: not connected · new Note · editing (delete visible) · saving · saved · error.
 
+## 3b. Write — `apps/write/index.html` (default way to write)
+Repository field, optional plateau, "Replying to" line, "Open the GitHub editor" button, a first-time setup box (create `.atp-rhizome.yml`), and short "After you commit" steps. Opens GitHub's own editor with a prefilled Note, so no token is needed. States: idle · checking · repository not found or private · setup needed · opening.
+
 ## 4. My Rhizome — `apps/dashboard/index.html`
 Signed out · signed in (profile, GitHub App notice, repository cards, add existing repository, create new repository). Needs the backend in `apps/server/`.
 

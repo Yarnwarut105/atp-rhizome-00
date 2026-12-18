@@ -211,7 +211,7 @@ async function selectNote(id) {
     pages && "Pages " + [pages].flat().join(", ")
   ].filter(Boolean).join(" · ");
   $("open-note").href = note.noteUrl;
-  $("reply-note").href = "../editor/index.html?" + new URLSearchParams({
+  $("reply-note").href = "../write/index.html?" + new URLSearchParams({
     reply: note.noteUrl, title: note.label, plateau: plateausOf(note.metadata).join(", ")
   });
   const byId = new Map(notes.map(item => [item.id, item]));

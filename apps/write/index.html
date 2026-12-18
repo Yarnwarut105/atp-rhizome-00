@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'" />
+  <title>ATP Rhizome — Write a Note</title>
+  <link rel="stylesheet" href="../wireframe.css" />
+</head>
+<body>
+  <header>
+    <h1>Write a Note</h1>
+    <a href="../viewer/index.html">Back to the graph</a>
+  </header>
+  <p id="status" role="status" aria-live="polite"></p>
+  <main>
+    <section>
+      <h2>Your repository</h2>
+      <p>Write on GitHub's own page. No token needed, only a GitHub sign-in. Your repository must be public.</p>
+      <form id="form">
+        <label>Repository <input id="repository" placeholder="username/repository" required /></label>
+        <label>Plateau / topic (optional, comma separated) <input id="plateau" /></label>
+        <div id="reply" hidden>
+          <p>Replying to: <b id="reply-title"></b></p>
+        </div>
+        <button id="open">Open the GitHub editor</button>
+      </form>
+    </section>
+    <section id="setup" hidden>
+      <h2>First time with this repository</h2>
+      <p>Add the small settings file once so your Notes are found, then come back.</p>
+      <a id="manifest-link" target="_blank" rel="noopener noreferrer">Create .atp-rhizome.yml on GitHub</a>
+    </section>
+    <section>
+      <h2>After you commit</h2>
+      <ol>
+        <li>On GitHub, edit the title and text, then press <b>Commit changes</b>.</li>
+        <li>In the graph, open <b>Group repositories</b> and add your repository.</li>
+        <li>To edit or delete later, open the Note on GitHub and use the pencil or trash icon.</li>
+      </ol>
+      <p>Everything in a public repository is visible to everyone, including drafts.</p>
+    </section>
+  </main>
+  <script type="module" src="./write.js"></script>
+</body>
+</html>
